@@ -75,7 +75,7 @@ requirements. The runner accepts a webroot prefix in `OTP_E2E_BASE_URL`.
 Install the browser harness in a local Python environment:
 
 ```sh
-python3 -m pip install playwright==1.62.0
+python3 -m pip install playwright==1.66.0
 python3 -m playwright install chromium firefox
 npm ci
 npm run build

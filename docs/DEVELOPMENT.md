@@ -9,7 +9,7 @@ Work on short feature branches and review changes through pull requests. Preserv
 - **Node.js 22.12+ in the 22.x line, or 24.x**, matching `package.json`; npm with lockfile v3 support.
 - **Python 3.10+** for packaging and installer tests.
 - **PHP 8.3–8.5** for standalone controller/security contracts and syntax checks.
-- **Chromium/Chrome or Firefox** and Python **Playwright 1.62.0** for the browser suite. Set `CHROME_BIN` if automatic discovery does not locate the desired Chromium executable; Firefox uses the matching Playwright-managed binary.
+- **Chromium/Chrome or Firefox** and Python **Playwright 1.66.0** for the browser suite. Set `CHROME_BIN` if automatic discovery does not locate the desired Chromium executable; Firefox uses the matching Playwright-managed binary.
 
 Install exactly the locked dependencies with `npm ci`; do not run `npm update` as part of routine verification. Vite and Node are build-time dependencies. The packaged Nextcloud app does not need a Node service.
 
@@ -33,7 +33,7 @@ The browser suite needs the **fresh production build** from the preceding step. 
 
 ```sh
 python3 -m venv .build/browser-venv
-.build/browser-venv/bin/python -m pip install playwright==1.62.0
+.build/browser-venv/bin/python -m pip install playwright==1.66.0
 .build/browser-venv/bin/python tests/browser/desktop.py --output .build/browser
 ```
 
@@ -112,8 +112,8 @@ packer and includes the ZIP, TAR.GZ, checksums and `BUILD.json`.
 
 The [container recipe](../scripts/release-container/Dockerfile) pins the official
 Node.js and CPython base images by their platform manifest digests and verifies
-the source checksum for classic zlib. The versions are **Node.js 24.22.3**,
-**npm 11.19.1**, **CPython 3.12.14** and **classic zlib 1.4**. GitHub Actions
+the source checksum for classic zlib. The versions are **Node.js 24.24.0**,
+**npm 11.21.3**, **CPython 3.12.16** and **classic zlib 1.4**. GitHub Actions
 compares all output files from two clean builds of the same commit and checks
 the rebuilt v1.1.4 archives against the published SHA-256 values. Keep this
 reference check when refreshing the toolchain. Compare a different release
