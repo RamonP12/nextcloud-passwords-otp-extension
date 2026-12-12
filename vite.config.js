@@ -9,7 +9,7 @@ import {dirname, relative, resolve} from 'node:path';
 function guardModalFocusTrap() {
     const chunk = '/node_modules/@nextcloud/vue/dist/chunks/NcModal.mjs';
     const original = `    async function useFocusTrap() {
-      if (focusTrap) {
+      if (focusTrap || !showModal.value) {
         return;
       }
       await nextTick();`;
@@ -80,7 +80,19 @@ function bundleInventory() {
                     throw new Error('Runtime imports are outside the fixed asset inventory');
                 }
                 for (const id of Object.keys(item.modules || {})) {
-                    if (['\0commonjsHelpers.js', '\0commonjs-dynamic-modules', '\0vite/preload-helper.js'].includes(id)) continue;
+                    // Vite 8 stubs libsodium's Node-only require("crypto") fallback.
+                    // Reject other importers and any non-empty implementation.
+                    if (id === '__vite-browser-external') {
+                        const info = this.getModuleInfo(id);
+                        const sodium = resolve('node_modules/libsodium-sumo/dist/modules-sumo-esm/libsodium-sumo.mjs');
+                        if (info?.code !== 'module.exports = {}' || info.importers.length !== 1
+                                || info.importers[0] !== sodium || info.dynamicImporters.length) {
+                            throw new Error('Review unexpected browser external in production bundle');
+                        }
+                        continue;
+                    }
+                    // Generated helper, credited separately by scripts/release.py.
+                    if (id === '\0rolldown/runtime.js') continue;
                     const normalized = id.replaceAll('\0', '').split('?')[0];
                     const path = relative(process.cwd(), normalized);
                     if (!path.startsWith('src/') && !path.startsWith('node_modules/')) {
@@ -116,12 +128,12 @@ export default defineConfig({
             sourcemap: false,
             cssCodeSplit: false,
             modulePreload: false,
-            rollupOptions: {
+            rolldownOptions: {
                 input: 'src/main.js',
                 output: {
                     intro: `const appName = "passwords_otp"; const appVersion = ${JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version)};`,
                     entryFileNames: 'js/app-120-dev.mjs',
-                    inlineDynamicImports: true,
+                    codeSplitting: false,
                     assetFileNames: info => {
                         if (!info.names.every(name => name.endsWith('.css'))) throw new Error('Unexpected non-CSS runtime asset');
                         return 'css/app-120-dev.css';

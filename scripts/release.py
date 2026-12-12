@@ -121,6 +121,14 @@ def runtime_packages(lock:dict)->dict[str,dict]:
                 raise PackageError('Linked/invalid runtime dependency: '+path)
             found[path]=record
             pending.append((path,record))
+    # Vite 8 emits a virtual Rolldown JS helper. Credit its actual provider
+    # without adding the native build toolchain to the runtime graph.
+    if 'vite' in packages[''].get('devDependencies',{}):
+        vite=resolve('','vite')
+        if 'rolldown' not in packages[vite].get('dependencies',{}):
+            raise PackageError('Review the Vite runtime helper provider')
+        provider=resolve(vite,'rolldown')
+        found[provider]=packages[provider]
     return dict(sorted(found.items()))
 
 
@@ -187,7 +195,7 @@ def third_party_license_bundle(root:pathlib.Path,bundled_packages:set[str])->byt
                     'The package gate rejects any emitted browser module from this package.',''])
                 continue
             if record.get('notice_policy')=='reconstructed-passwords-client-isc':
-                if name!='passwords-client' or version!='1.0.0-beta.6117' or license_id!='ISC' or notices!=[]:
+                if name!='passwords-client' or version!='1.0.0-beta.6167' or license_id!='ISC' or notices!=[]:
                     raise PackageError('Invalid reconstructed license exception')
                 author=metadata.get('author','')
                 if isinstance(author,dict):author=author.get('name','')

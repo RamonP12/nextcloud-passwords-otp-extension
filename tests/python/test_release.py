@@ -28,8 +28,8 @@ class PackageTests(unittest.TestCase):
             '/* synthetic packaging fixture; NOT an application */\nPASSWORDS_OTP_JS_120_DEV_VERIFIED\n' + 'x' * 10001)
         (root / release.CSS_ASSET).write_text('PASSWORDS_OTP_CSS_120_DEV_VERIFIED')
         packages = {
-            '': {'version': release.VERSION, 'dependencies': {'passwords-client': '1.0.0-beta.6117', 'widget': '1.0.0'}},
-            'node_modules/passwords-client': {'version': '1.0.0-beta.6117', 'license': 'ISC',
+            '': {'version': release.VERSION, 'dependencies': {'passwords-client': '1.0.0-beta.6167', 'widget': '1.0.0'}},
+            'node_modules/passwords-client': {'version': '1.0.0-beta.6167', 'license': 'ISC',
                 'dependencies': {'process': '0.11.10', 'eventemitter3': '3.1.2', 'helper': '1.0.0'}},
             'node_modules/process': {'version': '0.11.10', 'license': 'MIT'},
             'node_modules/eventemitter3': {'version': '3.1.2', 'license': 'MIT'},
@@ -264,6 +264,23 @@ class PackageTests(unittest.TestCase):
             self.assertNotIn('node_modules/build-only', found)
             found['node_modules/peer']['dev'] = True
             self.assertIn('node_modules/peer', release.runtime_packages(lock), 'dev flag cannot hide required dependency')
+
+    def test_generated_helper_uses_vites_resolved_provider_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            lock, _ = self.fixture(pathlib.Path(temp))
+            packages = lock['packages']
+            packages['']['devDependencies'] = {'vite': '8.4.2'}
+            packages['node_modules/vite'] = {'dependencies': {'rolldown': '~1.4.0'}}
+            packages['node_modules/rolldown'] = {'version': '1.5.0'}
+            nested = 'node_modules/vite/node_modules/rolldown'
+            packages[nested] = {'version': '1.4.0', 'dependencies': {'native-build-tool': '1.0.0'}}
+            found = release.runtime_packages(lock)
+            self.assertIn(nested, found)
+            self.assertNotIn('node_modules/rolldown', found)
+            self.assertNotIn('node_modules/vite', found)
+            del packages['node_modules/vite']['dependencies']['rolldown']
+            with self.assertRaisesRegex(release.PackageError, 'helper provider'):
+                release.runtime_packages(lock)
 
     def test_required_peer_missing_fails_and_absent_optional_peer_is_allowed(self):
         with tempfile.TemporaryDirectory() as temp:
