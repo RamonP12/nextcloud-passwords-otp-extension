@@ -72,6 +72,19 @@ test('GitHub Actions verifies pull requests, main pushes and manual dispatch', (
     }
 });
 
+test('weekly npm audit checks the lockfile with read-only access and propagates failures', () => {
+    const workflow = read('.github/workflows/dependency-audit.yml');
+    assert.match(workflow, /^  schedule:\n    - cron: '17 8 \* \* 1'\n      timezone: 'Europe\/Zurich'/m);
+    assert.match(workflow, /^  workflow_dispatch:/m);
+    assert.match(workflow, /^permissions:\n  contents: read/m);
+    assert.match(workflow, /persist-credentials: false/);
+    assert.doesNotMatch(workflow, /pull_request_target:|continue-on-error:|: write\b/);
+    const commands = [...workflow.matchAll(/^\s*(?:- )?run: (.+)$/gm)].map(match => match[1]);
+    assert.deepEqual(commands, [
+        'npm audit --package-lock-only --audit-level=low --include=dev --include=optional --include=peer --ignore-scripts',
+    ]);
+});
+
 test('public docs do not expose the operator pilot server identity', () => {
     const docs = ['README.md', 'docs/INSTALLATION.md', 'docs/AIO_MANUAL_INSTALL.md', 'docs/ARCHITECTURE.md', 'docs/COMPATIBILITY.md', 'docs/USER_GUIDE.md', 'docs/DEVELOPMENT.md', 'docs/VALIDATION.md', 'docs/VALIDATION_1.1.3.md', 'docs/SECURITY_REVIEW.md'];
     for (const name of docs) {
