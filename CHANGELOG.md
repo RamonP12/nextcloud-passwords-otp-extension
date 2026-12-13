@@ -4,6 +4,9 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ## [Unreleased]
 
+- Add [manual vault locking](docs/USER_GUIDE.md#lock-the-vault) to the toolbar and the create dialog. Clear the local vault immediately, attempt to close its Passwords session and preserve the warning about an interrupted save.
+- Ask for explicit confirmation when saving an [80–127 bit setup key](docs/USER_GUIDE.md#create-a-new-otp-entry). Recommend 160 bits for shorter keys and preserve existing accounts.
+- Mask codes by default while keeping direct copying available. [Show one code at a time](docs/USER_GUIDE.md#view-and-copy-codes) and hide it again on focus loss, revalidation or code rollover.
 - [Refresh OTP accounts](docs/USER_GUIDE.md#refresh-shared-accounts) every minute while visible, on return after 30 seconds in the background and on demand. Remove revoked entries and keys, block copying during refresh and lock the vault if access cannot be verified.
 - Check the npm lockfile every Monday and on demand with a [read-only GitHub Actions workflow](docs/DEVELOPMENT.md#weekly-npm-audit).
 - Update DOMPurify to 3.5.1 and scope the minimatch 11.0.13 override to WebDAV. Refresh the compatible transitive dependencies and reviewed license inventory.

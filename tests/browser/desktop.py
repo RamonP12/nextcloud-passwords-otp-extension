@@ -5,7 +5,7 @@ replacement, fake DOM, crypto substitute or test hooks in production sources.
 This is separate from tests/integration/ against an actual Nextcloud server.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, json, os, pathlib, re, shutil
+import argparse, base64, hashlib, hmac, json, os, pathlib, re, shutil
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -14,7 +14,14 @@ PREFIX = '/nextcloud'
 PAGE = PREFIX + '/index.php/apps/passwords_otp/'
 FP = 'a' * 64
 SECRET = 'JBSWY3DPEHPK3PXP'
+NEW_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
 TIME = 1735689601000
+
+
+def fixture_code(clock=TIME):
+    digest = hmac.digest(base64.b32decode(SECRET), (clock // 30000).to_bytes(8, 'big'), 'sha1')
+    offset = digest[-1] & 15
+    return f"{(int.from_bytes(digest[offset:offset + 4], 'big') & 0x7fffffff) % 1000000:06d}"
 
 
 def encoded(value):
@@ -89,7 +96,7 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
         expect(self.page.locator('#passwords-otp-ap1-status')).to_contain_text(status, timeout=20000)
         expect(self.page.locator('#passwords-otp-app')).to_have_attribute('lang', expected_language)
         if not auth and self.records:
-            expect(self.page.locator('.passwords-otp-ap3__code').first).to_have_text(re.compile(r'^\d{6}$'))
+            expect(self.page.locator('.passwords-otp-ap3__code').first).to_have_text('••••••')
         self.page.evaluate('''() => {
             window.__vueFailures = [];
             const app = document.getElementById('passwords-otp-app').__vue_app__;
@@ -181,7 +188,7 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
             raise AssertionError(str(error) + '\nHandled Vue failures: ' + json.dumps(self.page.evaluate('__vueFailures'))) from error
         expect(self.page.locator('#passwords-otp-ap12-label')).to_be_focused()
 
-    def fill(self, label='New fixture', secret=SECRET):
+    def fill(self, label='New fixture', secret=NEW_SECRET):
         for field, value in [('label', label), ('password', 'SYNTHETIC-ONLY'), ('secret', secret)]:
             self.page.locator('#passwords-otp-ap12-' + field).fill(value)
 
@@ -194,7 +201,7 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
         assert not self.unexpected, self.unexpected
         # Secret fields, codes and tokens never enter browser persistence.
         storage = self.page.evaluate('JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])')
-        for marker in [SECRET, 'SYNTHETIC-TOKEN', 'SYNTHETIC-ONLY']:
+        for marker in [SECRET, NEW_SECRET, 'SYNTHETIC-TOKEN', 'SYNTHETIC-ONLY']:
             assert marker not in storage
         self.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         self.context.close()
@@ -242,7 +249,7 @@ def main():
         page = f.page
         expect(page.get_by_role('heading', level=1)).to_have_text('Passwords OTP Generator')
         assert page.locator('#passwords-otp-app').get_attribute('data-js-build') == 'PASSWORDS_OTP_JS_120_DEV_VERIFIED'
-        code = page.locator('.passwords-otp-ap3__code').inner_text()
+        code = fixture_code()
         page.get_by_role('button', name='Code kopieren für Fixture account').click()
         expect(page.locator('#passwords-otp-ap3-feedback')).to_have_text('OTP-Code kopiert.')
         assert page.evaluate('__copied') == [code]
@@ -278,16 +285,17 @@ def main():
         expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(3)
         page.locator('#passwords-otp-ap2-search').fill('')
         expect(page.locator('#passwords-otp-ap2-list li:visible')).to_have_count(3)
-        expect(page.locator('.passwords-otp-ap3__code').nth(2)).to_have_text(re.compile(r'^\d{6}$'))
+        expect(page.locator('.passwords-otp-ap3__code').nth(2)).to_have_text('••••••')
         page.locator('#passwords-otp-ap2-search').fill('<img onerror=alert(1)>')
         expect(page.locator('#passwords-otp-ap2-list li:visible')).to_have_count(0)
         page.locator('#passwords-otp-ap2-search').fill('')
         f.close(); passed('copy-errors-create-validation-focus-filter')
         f = Fixture(browser, clock=1735689841000)
         page = f.page
-        direct = page.get_by_role('button', name='Angezeigten OTP-Code für Fixture account kopieren')
+        direct = page.get_by_role('button', name='Verdeckten OTP-Code für Fixture account kopieren')
         separate = page.get_by_role('button', name='Code kopieren für Fixture account')
-        expect(direct).to_have_text('028742')
+        expect(direct).to_have_text('••••••')
+        assert '028742' not in page.locator('#passwords-otp-app').inner_html()
         direct.click()
         expect(page.locator('#passwords-otp-ap3-feedback')).to_have_text('OTP-Code kopiert.')
         page.locator('#passwords-otp-ap2-search').press('Tab')
@@ -363,7 +371,7 @@ def main():
                 expect(f.page.locator('#passwords-otp-ap1-password')).to_be_focused()
                 expect(f.page.locator('#passwords-otp-ap1-password')).to_have_value('')
         expect(f.page.locator('#passwords-otp-ap1-status')).to_contain_text('OTP-Konten geladen.')
-        expect(f.page.locator('.passwords-otp-ap3__code')).to_have_text(re.compile(r'^\d{6}$'))
+        expect(f.page.locator('.passwords-otp-ap3__code')).to_have_text('••••••')
         f.close(); passed('real-client-master-challenge-2fa-retry')
         f = Fixture(browser, records=[])
         expect(f.page.locator('#passwords-otp-ap2-empty')).to_contain_text('Keine TOTP-Konten')
@@ -400,7 +408,7 @@ def main():
         expect(copy).to_be_enabled()
         assert page.evaluate('window.__copied') == []
         copy.click()
-        assert page.evaluate('window.__copied') == [direct.inner_text()]
+        assert page.evaluate('window.__copied') == [fixture_code()]
         f.close(); passed('copy-feedback-while-focus-verification-is-pending')
         f = Fixture(browser, records=[])
         page = f.page
@@ -467,7 +475,7 @@ def main():
         f.records.clear()
         page.evaluate('__otpTestTime += 60000')
         expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(0)
-        expect(page.locator('#passwords-otp-ap12-secret')).to_have_value(SECRET)
+        expect(page.locator('#passwords-otp-ap12-secret')).to_have_value(NEW_SECRET)
         expect(page.locator('#passwords-otp-ap12-save')).to_be_enabled()
         assert f.created == 0
         f.save()
@@ -496,6 +504,12 @@ def main():
                 no_overflow(f.page)
                 if width == 1440:
                     accessibility(f.page)
+                if width in (320, 1440):
+                    f.fill(secret=SECRET)
+                    expect(f.page.get_by_role('checkbox')).to_be_visible()
+                    no_overflow(f.page)
+                    if width == 1440:
+                        accessibility(f.page)
                 box = f.page.get_by_role('dialog').bounding_box()
                 assert box and box['width'] <= width + 1
                 f.page.locator('#passwords-otp-ap12-cancel').click()

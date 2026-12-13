@@ -58,7 +58,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         catch (_) { session?.dispose(); }
     }
 
-    function lockUi(message) {
+    function lockUi(message, statusType = 'error') {
         // Direct clearing is necessary before a queued Vue render or a BFCache
         // snapshot. Vue state is cleared too; the DOM is never a source of truth.
         try { clear({inputs: true, codes: true, lock: true}); }
@@ -66,10 +66,10 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             update({mode: 'locked', snapshot: null, otp: {state: 'locked', rows: [], notice: ''},
                 query: '', feedback: '', refreshing: false, createOpen: false, createBusy: false, createOpening: false,
                 unlockBusy: false, unlockError: '', createError: '', canReload: true,
-                status: message, statusType: 'error'});
+                status: message, statusType});
         }
     }
-    function fail(message, close = false) {
+    function fail(message, close = false, statusType = 'error') {
         // The first terminal cause wins. A late async rejection must not replace
         // an uncertainty/rate-limit warning or revive a BFCache-restored page.
         if (ended) return;
@@ -79,8 +79,15 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         try { if (close) closeSession(); else session?.dispose(); }
         finally {
             try { presenter?.dispose(); }
-            finally { lockUi(message); }
+            finally { lockUi(message, statusType); }
         }
+    }
+    function lock() {
+        if (ended || state.mode !== 'ready') return;
+        // A dispatched save may have reached Passwords despite local cancellation.
+        if (state.createBusy) fail(t('inactive-create'), true, 'warning');
+        else fail(t('vault-locked'), true, 'info');
+        focus('reload');
     }
     async function requireSession() {
         if (!active() || await verifySession() !== true) {
@@ -184,7 +191,8 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                     // Initial null rows and a later account being calculated
                     // must not repeatedly scrub other, already valid codes.
                     if (state.otp.rows.some(row => row.code !== null
-                            && nextRows.get(row.account.id)?.code == null)) clear({codes: true});
+                            && (nextRows.get(row.account.id)?.code == null
+                                || (row.revealed && !nextRows.get(row.account.id)?.revealed)))) clear({codes: true});
                     update({otp});
                 },
                 notify: feedback => { if (checkIdle()) update({feedback}); },
@@ -238,6 +246,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     }
     async function openCreate() {
         if (state.refreshing || state.createOpen || state.createBusy || state.createOpening || state.createBlocked || !ready('passwords')) return;
+        presenter.conceal();
         update({createOpening: true});
         try {
             await requireSession();
@@ -262,7 +271,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             return;
         }
         const requestValues = {label: values.label, username: values.username,
-            password: values.password, secret: values.secret};
+            password: values.password, secret: values.secret, shortSecretConfirmed: values.shortSecretConfirmed === true};
         values.password = ''; values.secret = '';
         try {
             clear({inputs: true});
@@ -313,7 +322,9 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     }
     return {
         activity: () => checkIdle('input'),
-        start, unlock, openCreate, closeCreate, create, filter, pageHide, pageShow,
+        start, unlock, lock, openCreate, closeCreate, create, filter, pageHide, pageShow,
+        conceal: () => presenter?.conceal(),
+        toggleCode: id => { if (ready() && !state.createOpen && !state.createOpening) presenter.toggleCode(id); },
         refresh: () => refreshAccounts(true),
         copy: id => { if (ready()) presenter.copy(id); },
         visibilityChanged: () => {

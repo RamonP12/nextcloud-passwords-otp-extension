@@ -87,6 +87,8 @@ function fixture(options = {}) {
         },
         filter(query) { calls.push(['filter', query]); },
         copy(id) { calls.push(['copy', id]); },
+        conceal() { calls.push('conceal'); },
+        toggleCode(id) { calls.push(['toggle', id]); },
         invalidateCodes() { calls.push('invalidate'); presenterOptions.publish(otp(null)); },
         visibilityChanged() { calls.push('visibility'); },
         focusChanged() { calls.push('focus'); },
@@ -327,12 +329,12 @@ test('Pagehide during unlock prevents a late success from reopening the vault', 
     assert.equal(f.publications.slice(closedAt).some(state => state.mode === 'ready'), false);
 });
 
-test('Opening CREATE performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
+test('Opening CREATE conceals codes, then performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
     const f = fixture();
     await f.ready();
     const start = f.calls.length;
     await f.controller.openCreate();
-    assert.deepEqual(f.calls.slice(start), ['verify', 'probe', 'verify']);
+    assert.deepEqual(f.calls.slice(start), ['conceal', 'verify', 'probe', 'verify']);
     assert.equal(f.state().createOpen, true);
     assert.equal(f.state().createOpening, false);
     assert.equal(f.focuses.at(-1), 'label');
@@ -774,6 +776,50 @@ test('An in-flight create owns its readback, and an automatic list read cannot o
     assert.equal(f.state().status, german('entry-created'));
     assert.equal(f.count('create'), 1);
     f.controller.pageHide();
+});
+
+test('Manual lock clears synchronously, aborts pending refresh and does not wait for upstream close', async () => {
+    const gate = deferred(), revocation = deferred();
+    const f = fixture({refresh: () => gate.promise, close: () => revocation.promise});
+    await f.ready();
+    f.controller.filter('synthetic');
+    const pending = f.controller.refresh();
+    await settle();
+    f.controller.lock();
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().query, '');
+    assert.equal(f.state().status, german('vault-locked'));
+    assert.equal(f.state().statusType, 'info');
+    assert.equal(f.state().snapshot, null);
+    assert.deepEqual(f.state().otp, emptyOtp());
+    assert.deepEqual(f.clears.at(-1), {inputs: true, codes: true, lock: true});
+    assert.equal(f.focuses.at(-1), 'reload');
+    f.controller.lock();
+    f.controller.copy('synthetic');
+    f.controller.toggleCode('synthetic');
+    assert.equal(f.count('close'), 1);
+    assert.equal(f.calls.some(call => ['copy', 'toggle'].includes(call[0])), false);
+    gate.resolve(snapshot());
+    revocation.reject(new Error('offline'));
+    await pending;
+    assert.equal(f.state().status, german('vault-locked'));
+    assert.equal(f.state().mode, 'locked');
+});
+
+test('Manual lock during save retains the uncertain-write warning even after a late success', async () => {
+    const gate = deferred();
+    const f = fixture({create: () => gate.promise});
+    await f.ready();
+    await f.controller.openCreate();
+    const pending = f.controller.create(values());
+    f.controller.lock();
+    assert.equal(f.state().createOpen, false);
+    assert.equal(f.state().statusType, 'warning');
+    gate.resolve({snapshot: snapshot(), id: 'new'});
+    await pending;
+    assert.equal(f.state().status, german('inactive-create'));
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.count('create'), 1);
 });
 
 test('Idle expiry blocks a late copy and clears the UI before upstream close finishes', async () => {

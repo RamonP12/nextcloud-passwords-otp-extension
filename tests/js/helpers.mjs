@@ -3,7 +3,7 @@ import {OtpVaultSession} from '../../src/ap1/session.mjs';
 import {buildNewOtpValues} from '../../src/ap12/create.mjs';
 import {assertOtpApiOperation} from '../../src/ap12/api-policy.mjs';
 export const synthetic = (overrides = {}) => ({label:'Synthetic desktop test', username:'test@example.invalid',
-    password:'SYNTHETIC-NOT-A-REAL-PASSWORD', secret:'JBSWY3DPEHPK3PXP', ...overrides});
+    password:'SYNTHETIC-NOT-A-REAL-PASSWORD', secret:'JBSWY3DPEHPK3PXP'.repeat(2), ...overrides});
 export const clone = value => structuredClone(value);
 export function deferred() { let resolve, reject; const promise = new Promise((a,b) => {resolve=a;reject=b;}); return {promise,resolve,reject}; }
 export const tick = () => new Promise(resolve => setImmediate(resolve));

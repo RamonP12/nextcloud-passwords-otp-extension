@@ -30,6 +30,7 @@ function focus(name) {
     void nextTick(() => {
         if (name === 'master' || name === 'token') unlockForm.value?.focus(name);
         else if (name === 'create') document.getElementById('passwords-otp-ap12-open')?.focus();
+        else if (name === 'reload') document.getElementById('passwords-otp-ap1-reload')?.focus();
         else createDialog.value?.focus(name);
     });
 }
@@ -53,6 +54,7 @@ onMounted(() => {
     for (const name of activityEvents) document.addEventListener(name, activity, true);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('focus', focused);
+    window.addEventListener('blur', controller.conceal);
     window.addEventListener('pagehide', leaving);
     window.addEventListener('pageshow', returning);
     void controller.start();
@@ -62,6 +64,7 @@ onBeforeUnmount(() => {
     controller.pageHide();
     document.removeEventListener('visibilitychange', visibility);
     window.removeEventListener('focus', focused);
+    window.removeEventListener('blur', controller.conceal);
     window.removeEventListener('pagehide', leaving);
     window.removeEventListener('pageshow', returning);
 });
@@ -95,16 +98,17 @@ const reload = () => window.location.reload();
                             @click="controller.refresh">
                             {{ t(state.refreshing ? 'accounts-refreshing' : 'refresh-accounts') }}
                         </NcButton>
+                        <NcButton id="passwords-otp-ap1-lock" @click="controller.lock">{{ t('lock') }}</NcButton>
                     </div>
                     <p id="passwords-otp-ap12-help" class="passwords-otp-secondary">{{ t('add-entry-help') }}</p>
                 </div>
                 <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :scrub-revision="scrubRevision"
-                    @filter="controller.filter" @copy="controller.copy" />
+                    @filter="controller.filter" @copy="controller.copy" @toggle-code="controller.toggleCode" />
                 <NcButton v-if="state.canReload" id="passwords-otp-ap1-reload" variant="primary"
                     @click="reload">{{ t('reload') }}</NcButton>
             </div>
         </NcAppContent>
         <OtpCreateDialog v-if="state.createOpen" ref="createDialog" :t="t" :locale="locale" :busy="state.createBusy" :refreshing="state.refreshing" :error="state.createError"
-            @close="controller.closeCreate" @create="controller.create" />
+            @close="controller.closeCreate" @create="controller.create" @lock="controller.lock" />
     </NcContent>
 </template>

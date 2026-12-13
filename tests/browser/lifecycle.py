@@ -19,7 +19,7 @@ import time
 from urllib.parse import urlparse
 
 from playwright.sync_api import Error, expect
-from desktop import Fixture, ORIGIN, PAGE, PREFIX, ROOT, encoded, shell, sync_playwright
+from desktop import Fixture, fixture_code, record, ORIGIN, PAGE, PREFIX, ROOT, SECRET, NEW_SECRET, encoded, shell, sync_playwright
 
 
 def wait_for_held(fixture, timeout_ms=5000):
@@ -150,7 +150,7 @@ def busy_dialog(browser):
     expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('in Passwords gespeichert.')
     expect(dialog).to_have_count(0)
     expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(2)
-    expect(page.locator('.passwords-otp-ap3__code').nth(1)).to_have_text(re.compile(r'^\d{6}$'))
+    expect(page.locator('.passwords-otp-ap3__code').nth(1)).to_have_text('••••••')
     assert fixture.created == 1
     fixture.close()
 
@@ -224,7 +224,7 @@ def identical_code_repair(browser):
     assert checks > previous_checks
     page.locator('.passwords-otp-ap3__copy').click()
     expect(page.locator('#passwords-otp-ap3-feedback')).to_have_text('OTP-Code kopiert.')
-    assert page.evaluate('__copied') == [original]
+    assert page.evaluate('__copied') == [fixture_code()]
     fixture.close()
 
 
@@ -257,8 +257,111 @@ def same_tick_input_erasure(browser):
         assert page.locator('input[data-otp-secret]').evaluate_all('(inputs) => inputs.every(input => input.value === "")')
         if not auth:
             expect(page.get_by_role('dialog')).to_be_visible()
-            expect(page.locator('.passwords-otp-ap3__code')).to_have_text(re.compile(r'^\d{6}$'))
+            expect(page.locator('.passwords-otp-ap3__code')).to_have_text('••••••')
         fixture.close()
+
+
+def private_codes(browser):
+    fixture = Fixture(browser, records=[record('first', 'First'), record('second', 'Second')])
+    page = fixture.page
+    codes = page.locator('.passwords-otp-ap3__code')
+    toggles = page.locator('.passwords-otp-reveal')
+    masked = ['••••••', '••••••']
+    expect(codes).to_have_text(masked)
+    codes.first.click()
+    assert page.evaluate('__copied') == [fixture_code()]
+    assert fixture_code() not in page.locator('#passwords-otp-app').inner_html()
+    toggles.first.evaluate('(el) => el.click()')
+    expect(codes).to_have_text(masked)
+    toggles.first.press('Enter')
+    expect(codes).to_have_text([fixture_code(), masked[1]])
+    toggles.last.press('Space')
+    expect(codes).to_have_text([masked[0], fixture_code()])
+    toggles.last.click()
+    expect(codes).to_have_text(masked)
+    toggles.first.click()
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    expect(codes).to_have_text(masked)
+    toggles.first.click()
+    page.evaluate('window.__otpTestTime += 30000')
+    expect(codes).to_have_text(masked)
+    expect(codes.first).to_be_enabled()
+    toggles.first.click()
+    expect(codes.first).to_have_text(fixture_code(page.evaluate('Date.now()')))
+    with page.expect_request('**/session/close'):
+        page.locator('#passwords-otp-ap1-lock').click()
+    expect(codes).to_have_count(0)
+    expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('Tresor gesperrt')
+    expect(page.locator('#passwords-otp-ap1-reload')).to_be_focused()
+    assert len([1 for path, _ in fixture.calls if path.endswith('/session/close')]) == 1
+    fixture.close()
+
+
+def confirm_short_key(browser):
+    fixture = Fixture(browser)
+    page = fixture.page
+    fixture.open()
+    fixture.fill(secret=SECRET)
+    warning = page.locator('#passwords-otp-key-advice')
+    save = page.locator('#passwords-otp-ap12-save')
+    key = page.locator('#passwords-otp-ap12-secret')
+    confirm = page.get_by_role('checkbox')
+    expect(warning).to_contain_text('80 Bit')
+    expect(save).to_be_disabled()
+    page.locator('#passwords-otp-ap12-dialog form').evaluate('(form) => form.requestSubmit()')
+    expect(key).to_have_value(SECRET)
+    assert fixture.created == 0
+    confirm.press('Space')
+    expect(save).to_be_enabled()
+    page.evaluate("""() => {
+        for (const value of [true, false]) {
+            Object.defineProperty(document, 'hidden', {value, configurable: true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }
+    }""")
+    expect(key).to_have_value('')
+    fixture.fill(secret=SECRET)
+    expect(confirm).not_to_be_checked()
+    confirm.press('Space')
+    key.fill('GEZDGNBVGY3TQOJQ')
+    expect(confirm).not_to_be_checked()
+    expect(save).to_be_disabled()
+    key.fill('A' * 26)
+    expect(warning).to_contain_text('128 Bit')
+    expect(save).to_be_enabled()
+    expect(confirm).to_have_count(0)
+    key.fill(NEW_SECRET)
+    expect(warning).to_have_count(0)
+    key.fill(SECRET)
+    expect(confirm).not_to_be_checked()
+    confirm.press('Space')
+    fixture.save()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    assert fixture.created == 1 and 'shortSecretConfirmed' not in fixture.records[-1]
+    fixture.close()
+
+
+def lock_during_create(browser, saving):
+    fixture = HeldRequestFixture(browser) if saving else Fixture(browser, width=320, height=720)
+    page = fixture.page
+    fixture.open()
+    fixture.fill(secret=NEW_SECRET if saving else SECRET)
+    if saving:
+        fixture.save()
+        wait_for_held(fixture)
+    else:
+        page.route('**/session/close', lambda route: route.abort('failed'))
+    page.locator('#passwords-otp-dialog-lock').click()
+    if saving:
+        fixture.release()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    expect(page.locator('#passwords-otp-ap2-section')).to_have_count(0)
+    expect(page.locator('#passwords-otp-ap1-status')).to_contain_text(
+        'während des Speicherns' if saving else 'Tresor gesperrt')
+    assert fixture.created == int(saving)
+    assert page.evaluate("""() => [...document.querySelectorAll('input[data-otp-secret]')]
+        .every(input => input.value === '')""")
+    fixture.close()
 
 
 def run_cases(browser):
@@ -267,6 +370,10 @@ def run_cases(browser):
     expected_hashes = [hashlib.sha256(path.read_bytes()).digest() for path in assets]
     results = []
     for name, run in [
+        ('private-copy-single-reveal-and-lock', lambda: private_codes(browser)),
+        ('short-key-confirmation-and-reset', lambda: confirm_short_key(browser)),
+        ('manual-lock-with-offline-close', lambda: lock_during_create(browser, False)),
+        ('manual-lock-while-create-ack-pending', lambda: lock_during_create(browser, True)),
         ('initial-component-error-stops-before-bootstrap', lambda: initial_render_failure(browser)),
         ('busy-dialog-escape-tab-and-duplicate-submit', lambda: busy_dialog(browser)),
         ('pagehide-before-create-post-late-settings', lambda: pagehide_during_request(browser, 'settings/list')),

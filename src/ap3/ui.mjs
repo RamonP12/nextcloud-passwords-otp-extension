@@ -27,6 +27,7 @@ export class TotpPresenter {
     #snapshot = {state: 'locked'};
     #rows = new Map();
     #codes = new Map();
+    #revealedId = null;
     #epoch = 0;
     #refreshId = 0;
     #interval = null;
@@ -93,10 +94,17 @@ export class TotpPresenter {
     #filter(query) {
         const matches = new Set(searchOtpAccounts(this.#snapshot.otpAccounts, query).map(account => account.id));
         for (const [id, row] of this.#rows) row.hidden = !matches.has(id);
+        if (!matches.has(this.#revealedId)) this.#revealedId = null;
     }
 
     #publish() {
-        const rows = Array.from(this.#rows.values(), row => Object.freeze({...row}));
+        // Mask before publishing to Vue. Hidden digits never enter the DOM,
+        // even in a hidden search result, tooltip or accessible name.
+        const rows = Array.from(this.#rows.values(), row => {
+            const revealed = !row.hidden && row.code !== null && this.#revealedId === row.account.id;
+            const code = row.code === null || revealed ? row.code : '•'.repeat(row.account.digits);
+            return Object.freeze({...row, code, revealed});
+        });
         this.publish(Object.freeze({state: this.#snapshot.state,
             rows: Object.freeze(rows),
             notice: otpListNotice(this.#snapshot, rows.filter(row => !row.hidden).length, this.t)}));
@@ -108,6 +116,7 @@ export class TotpPresenter {
 
     #reset() {
         this.#stopClock();
+        this.#revealedId = null;
         this.#epoch++;
         this.#guardGeneration++;
         this.#refreshId++;
@@ -122,6 +131,7 @@ export class TotpPresenter {
 
     #hideCodes() {
         this.#refreshId++;
+        this.#revealedId = null;
         this.#codes.clear();
         for (const row of this.#rows.values()) {
             row.code = null;
@@ -223,6 +233,7 @@ export class TotpPresenter {
                 }
                 let current = this.#codes.get(id);
                 if (!current || current.counter !== slot.counter) {
+                    if (this.#revealedId === id) this.#revealedId = null;
                     row.code = null;
                     row.remainingMs = 0;
                     row.copyDisabled = true;
@@ -262,7 +273,20 @@ export class TotpPresenter {
         }
     }
 
-    copy(id) {
+    conceal() {
+        if (this.#disposed || this.#revealedId === null) return;
+        this.#revealedId = null;
+        this.#publish();
+    }
+
+    toggleCode(id) {
+        if (this.#revealedId === id) { this.conceal(); return; }
+        if (!this.#currentCode(id)) return;
+        this.#revealedId = id;
+        this.#publish();
+    }
+
+    #currentCode(id) {
         if (this.#disposed || this.isHidden() || this.#guardPending || this.#snapshot.state !== 'ready'
                 || this.#session?.state !== 'ready' || this.#session.disposed || !this.ensureAccounts()) return;
         const cached = this.#codes.get(id), row = this.#rows.get(id);
@@ -281,10 +305,16 @@ export class TotpPresenter {
             void this.refresh();
             return;
         }
+        return cached.code;
+    }
+
+    copy(id) {
+        const code = this.#currentCode(id);
+        if (!code) return;
         const epoch = this.#epoch, generation = this.#guardGeneration;
         const current = () => !this.#disposed && epoch === this.#epoch && generation === this.#guardGeneration;
         try {
-            const pending = this.writeClipboard(cached.code);
+            const pending = this.writeClipboard(code);
             if (!pending || typeof pending.then !== 'function') throw new Error('clipboard-unavailable');
             void Promise.resolve(pending).then(() => {
                 if (current() && this.#session?.state === 'ready') this.notify(this.t('copied'));

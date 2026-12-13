@@ -180,6 +180,8 @@ class RealFixture:
         # value/max and the textual countdown must still agree. Retry only
         # across a natural TOTP boundary, without replacing the real clock.
         for _ in range(3):
+            if displayed.inner_text() == '••••••':
+                row.locator('.passwords-otp-reveal').click()
             sample = row.evaluate('''(element) => {
                 const progress = element.querySelector('.passwords-otp-ap3__progress');
                 return {now: Date.now(), code: element.querySelector('.passwords-otp-ap3__code').textContent,

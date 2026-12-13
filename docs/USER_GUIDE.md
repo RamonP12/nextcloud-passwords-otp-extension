@@ -19,14 +19,22 @@ The interface cannot revoke a code already copied to another application. Normal
 1. Sign in to Nextcloud and open the OTP app.
 2. If requested, complete the Passwords master-passphrase/CSE or supported secondary-factor challenge. A wrong master passphrase can be corrected without resubmitting other operations.
 3. Find the account in the valid TOTP list. It can contain your own Passwords entries and entries shared with you through the original app.
-4. Click the displayed code or activate **Code kopieren** for that account. Both controls support Tab, Enter and Space. In 1.1.2, use **Code kopieren**. Enter the copied code promptly in the service requesting it.
+4. Click the code field or activate **Code kopieren** for that account. Both controls support Tab, Enter and Space. In 1.1.2, use **Code kopieren**. Enter the copied code promptly in the service requesting it.
 5. Use **TOTP-Konten durchsuchen** to filter accounts; clear the search to restore the list. Searching does not discard accounts or reset their valid codes.
 
-Copying is temporarily unavailable close to expiry or while session validity is being checked. In **1.2.0-dev**, returning to the window shows a message while the session check runs. When the code reappears, click it or **Code kopieren** again. A failed clipboard request is reported rather than presented as success. Leading zeroes are part of the code.
+In **1.2.0-dev**, codes start masked. Click the dots to copy the real code without displaying it. Choose **Anzeigen** (**Show**) to reveal one code, or **Verbergen** (**Hide**) to conceal it again. Showing another code hides the previous one. The app also conceals it when the window loses focus, the row is filtered out, a new code period begins, the creation dialog opens or revalidation starts.
+
+Copying and revealing are temporarily unavailable during verification and in the final 2.5 seconds of a code period. After verification, use a fresh click or keypress. A failed clipboard request is reported. Leading zeroes are preserved.
 
 ![Version 1.1.3 showing a clickable code and the separate copy button in a synthetic Nextcloud fixture](images/vue-1.1.3-light.png)
 
 Codes change according to each account's configured period. Incorrect device time can prevent verification. HOTP and invalid or unsupported configurations do not produce TOTP codes; the interface explains omitted records when applicable.
+
+## Lock the vault
+
+In **1.2.0-dev**, choose **Tresor sperren** (**Lock vault**) in the toolbar or the new-entry dialog. This clears codes, local keys and unsaved form data in this tab immediately. The app also attempts to close its Passwords API session. If a save was underway, check Passwords for the entry before trying again.
+
+Use **Seite neu laden** (**Reload page**) to start a fresh session. Nextcloud stays signed in. Whether another challenge is required depends on your Passwords configuration. Sign out of Nextcloud before leaving a shared device. Locking cannot recall codes from the clipboard or another application.
 
 ## Refresh shared accounts
 
@@ -40,9 +48,18 @@ Removing a share cannot invalidate a setup secret someone already copied. If the
 
 Choose **Neues OTP Passwort hinzufügen**. The app checks access before opening the dialog. Supply a title, the service account's password and its **Base32 TOTP setup secret**. A username is optional. This password is not the Nextcloud master passphrase.
 
-Creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. New secrets must meet the application's minimum-length validation.
+Creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. Use the exact setup key supplied by the service. Ask the service for a longer key if possible. Adding characters yourself changes the codes.
 
-Choose **OTP speichern** to confirm. Pressing Enter in an input field does not create an entry; keyboard activation of the save button still works. **Abbrechen** or Escape closes an idle dialog and clears the secret fields. While a save is in progress, closing and repeated submission are disabled. On completion the new record is stored together with your other passwords in the original Passwords app. Use the Passwords app to edit, delete or share it with other Nextcloud users.
+**1.2.0-dev** checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
+
+| Key length | Effect |
+| --- | --- |
+| Below 80 bits | Saving is blocked. |
+| 80–127 bits | Read the warning and explicitly accept the short key before saving. Changing or clearing the key resets the confirmation. |
+| 128–159 bits | Saving is allowed with a recommendation to use 160 bits. |
+| 160 bits or more | No length warning. |
+
+Choose **OTP speichern** to confirm. Pressing Enter in an input field does not create an entry; keyboard activation of the save button still works. **Abbrechen** or Escape closes an idle dialog and clears the secret fields. While a save is in progress, cancellation and repeated submission are disabled. You can still lock the vault. On completion the new record is stored together with your other passwords in the original Passwords app. Use the Passwords app to edit, delete or share it with other Nextcloud users.
 
 Switching tabs clears the password and OTP secret in the open dialog. The title and username stay filled. The development version shows a message so you know to re-enter the cleared fields.
 
