@@ -28,6 +28,14 @@ Copying is temporarily unavailable close to expiry or while session validity is 
 
 Codes change according to each account's configured period. Incorrect device time can prevent verification. HOTP and invalid or unsupported configurations do not produce TOTP codes; the interface explains omitted records when applicable.
 
+## Refresh shared accounts
+
+In **1.2.0-dev**, choose **Konten aktualisieren** (**Refresh accounts**) to check the latest Passwords entries immediately. The app keeps the current search. Clear the search if you cannot see a new account.
+
+While the vault is visible, the app requests the list every 60 seconds. After at least 30 seconds in a hidden tab it requests the list again before showing codes. Codes and copying are unavailable during the check. A successful check removes entries that Passwords no longer returns. If the check fails, the vault locks. Reload the page to sign in again.
+
+Removing a share cannot invalidate a setup secret someone already copied. If the former recipient must lose access, replace the TOTP secret at the service that accepts the codes and update the Passwords entry.
+
 ## Create a new OTP entry
 
 Choose **Neues OTP Passwort hinzufügen**. The app checks access before opening the dialog. Supply a title, the service account's password and its **Base32 TOTP setup secret**. A username is optional. This password is not the Nextcloud master passphrase.
@@ -52,8 +60,8 @@ keepalive mode from the API when the vault opens. The default duration is
 | Keep alive on activity (1) or no explicit mode | Trusted keyboard, pointer and form input in OTP extend the deadline. |
 | Keep alive only on requests (2) | Only user actions that require a Passwords request, such as opening or saving the new-entry form, extend the deadline. |
 
-The periodic Nextcloud login checks never extend the OTP deadline. OTP sends
-no periodic Passwords keepalive requests. When the vault locks, the app clears
+Periodic Nextcloud login checks and automatic account refreshes never extend
+the local OTP deadline. A manual refresh counts as a user request. When the vault locks, the app clears
 codes and form secrets. Reload to open a fresh vault session. If the lock
 occurred during a save, check Passwords for the entry before trying again.
 [Passwords keepalive modes in upstream source](https://git.mdns.eu/nextcloud/passwords/-/blob/2026.11.0/src/js/Manager/KeepAliveManager.js)

@@ -34,6 +34,52 @@ test('Late list response after dispose does not revive any key or metadata',asyn
  const d=deferred();const f=fixture({onRequest:async({path})=>{if(path.endsWith('/list'))return d.promise;}});
  const work=f.session.begin();await tick();f.session.dispose();d.resolve([record()]);await rejectCode(work,'disposed');assert.equal(f.session.snapshot().otpCount,null);
 });
+test('List refresh rejects stale signatures, rotates keys with reused IDs and drops missing accounts', async () => {
+ const f=fixture({records:[record('shared'),record('removed')]});
+ await f.ready();
+ const previous=await f.session.totpFor('shared',59000);
+ const gate=deferred();
+ f.session.subtle={importKey:webcrypto.subtle.importKey.bind(webcrypto.subtle),
+  sign:async (...args)=>{await gate.promise;return webcrypto.subtle.sign(...args);}};
+ const pending=f.session.totpFor('shared',59000);
+ f.records.splice(0,2,record('shared',{customFields:record().customFields.replace(synthetic().secret,'GEZDGNBVGY3TQOJQ')}));
+ const updated=await f.session.refreshAccounts();
+ gate.resolve();
+ await rejectCode(pending,'unsupported-otp-type');
+ assert.deepEqual(updated.otpAccounts.map(item=>item.id),['shared']);
+ await rejectCode(f.session.totpFor('removed',59000),'unsupported-otp-type');
+ assert.notEqual((await f.session.totpFor('shared',59000)).code,previous.code);
+ assert.equal(f.writes().length,0);
+ f.session.dispose();
+});
+test('A pending list refresh blocks old keys, concurrent refresh and creation, and cannot outlive a lock',async()=>{
+ const gate=deferred();let hold=false;
+ const f=fixture({records:[record()],onRequest:({path})=>hold && path==='1.0/password/list'?gate.promise:undefined});
+ await f.ready();hold=true;
+ const pending=f.session.refreshAccounts();
+ await rejectCode(f.session.totpFor('one',59000),'unsupported-otp-type');
+ await rejectCode(f.session.refreshAccounts(),'invalid-state');
+ await rejectCode(f.session.createNewOtp(synthetic(),{verifySession:async()=>true}),'create-busy');
+ f.session.dispose();gate.resolve([record()]);
+ await rejectCode(pending,'disposed');
+ assert.equal(f.session.snapshot().otpCount,null);
+ assert.equal(f.writes().length,0);
+});
+test('Malformed or refused list refresh invalidates all vault keys',async()=>{
+ for (const response of [null,{},[null],403,429]) {
+  let fail=false;
+  const f=fixture({records:[record()],onRequest:({path})=>{
+   if (!fail || path!=='1.0/password/list') return;
+   if (typeof response==='number') throw {status:response};
+   return response;
+  }});
+  await f.ready();fail=true;
+  await rejectCode(f.session.refreshAccounts(),typeof response==='number'?'auth-rate-limited':'invalid-list');
+  assert.equal(f.session.disposed,true);
+  await rejectCode(f.session.totpFor('one'),'disposed');
+  assert.deepEqual(f.session.snapshot().otpAccounts,[]);
+ }
+});
 test('Local lock invalidates state synchronously, even while upstream close is pending',async()=>{
  const d=deferred();const f=fixture({records:[record()],onRequest:async({path})=>{if(path.endsWith('/close'))return d.promise;}});
  await f.ready();const close=f.session.close();assert.equal(f.session.disposed,true);assert.equal(f.session.snapshot().count,null);

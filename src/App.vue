@@ -85,11 +85,17 @@ const reload = () => window.location.reload();
                     :t="t" :snapshot="state.snapshot" :busy="state.unlockBusy" :error="state.unlockError"
                     @unlock="controller.unlock" />
                 <div v-if="state.mode === 'ready'" class="passwords-otp-toolbar" data-otp-protected>
-                    <NcButton id="passwords-otp-ap12-open" variant="primary" :disabled="state.createOpening || state.createBusy"
-                        aria-haspopup="dialog" :aria-controls="state.createOpen ? 'passwords-otp-ap12-dialog' : undefined" aria-describedby="passwords-otp-ap12-help"
-                        @click="controller.openCreate">
-                        {{ t(state.createOpening ? 'checking-session' : 'add-entry') }}
-                    </NcButton>
+                    <div class="passwords-otp-actions">
+                        <NcButton id="passwords-otp-ap12-open" variant="primary" :disabled="state.refreshing || state.createOpening || state.createBusy"
+                            aria-haspopup="dialog" :aria-controls="state.createOpen ? 'passwords-otp-ap12-dialog' : undefined" aria-describedby="passwords-otp-ap12-help"
+                            @click="controller.openCreate">
+                            {{ t(state.createOpening ? 'checking-session' : 'add-entry') }}
+                        </NcButton>
+                        <NcButton id="passwords-otp-refresh" :disabled="state.refreshing || state.createOpening || state.createBusy"
+                            @click="controller.refresh">
+                            {{ t(state.refreshing ? 'accounts-refreshing' : 'refresh-accounts') }}
+                        </NcButton>
+                    </div>
                     <p id="passwords-otp-ap12-help" class="passwords-otp-secondary">{{ t('add-entry-help') }}</p>
                 </div>
                 <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :scrub-revision="scrubRevision"
@@ -98,7 +104,7 @@ const reload = () => window.location.reload();
                     @click="reload">{{ t('reload') }}</NcButton>
             </div>
         </NcAppContent>
-        <OtpCreateDialog v-if="state.createOpen" ref="createDialog" :t="t" :locale="locale" :busy="state.createBusy" :error="state.createError"
+        <OtpCreateDialog v-if="state.createOpen" ref="createDialog" :t="t" :locale="locale" :busy="state.createBusy" :refreshing="state.refreshing" :error="state.createError"
             @close="controller.closeCreate" @create="controller.create" />
     </NcContent>
 </template>

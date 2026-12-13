@@ -18,6 +18,7 @@ The migration includes a Vite build, local regression tests against the compiled
 ## Features
 
 - View TOTP codes from your own and Passwords-shared entries. In 1.1.3, click the displayed code or use the separate copy button.
+- In **1.2.0-dev**, [refresh shared accounts](docs/USER_GUIDE.md#refresh-shared-accounts) automatically or on demand without reloading the page.
 - Search OTP accounts without losing the underlying entries or restarting authentication checks.
 - Generate codes locally with WebCrypto (RFC 6238; supported existing SHA-1, SHA-256 and SHA-512 configurations).
 - Create **new** Passwords entries with an Android-compatible TOTP custom field; manage sharing and later edits in the original Passwords app.

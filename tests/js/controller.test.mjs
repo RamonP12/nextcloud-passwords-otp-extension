@@ -29,16 +29,19 @@ function fixture(options = {}) {
     const validated = {baseUrl: 'https://fixture.invalid/', apiRoot: 'https://fixture.invalid/apps/passwords/api/',
         user: 'SYNTHETIC-USER', token: 'SYNTHETIC-TOKEN'};
     const client = {syntheticClient: true};
+    const now = options.now ?? Date.now;
     const session = {
         state: 'new', disposed: false,
         async begin() {
             calls.push('begin');
+            session.listedAt = now();
             const result = options.begin ? await options.begin(session) : snapshot(options.initial || 'ready', options.initialFields);
             if (!session.disposed) session.state = result.state;
             return result;
         },
         async unlock(credentials) {
             calls.push('unlock');
+            session.listedAt = now();
             unlockInputs.push({reference: credentials, received: {...credentials}});
             const result = options.unlock ? await options.unlock(credentials, session) : snapshot();
             if (!session.disposed) session.state = result.state;
@@ -47,6 +50,11 @@ function fixture(options = {}) {
         async assertCreateAccess() {
             calls.push('probe');
             return options.probe ? options.probe(session) : true;
+        },
+        async refreshAccounts() {
+            calls.push('refresh');
+            session.listedAt = now();
+            return options.refresh ? options.refresh(session) : snapshot();
         },
         async createNewOtp(input, context) {
             calls.push('create');
@@ -79,6 +87,7 @@ function fixture(options = {}) {
         },
         filter(query) { calls.push(['filter', query]); },
         copy(id) { calls.push(['copy', id]); },
+        invalidateCodes() { calls.push('invalidate'); presenterOptions.publish(otp(null)); },
         visibilityChanged() { calls.push('visibility'); },
         focusChanged() { calls.push('focus'); },
         dispose() {
@@ -672,6 +681,99 @@ test('Synchronous DOM erasure is restricted to the app and dialog portal', () =>
     assert.equal(unrelated.selectors['.passwords-otp-ap3__code'][0].textContent, '001234');
     assert.equal(unrelated.selectors['.passwords-otp-ap3__code'][0].disabled, false);
     assert.doesNotThrow(() => clearSensitiveDom({getElementById: () => null}, {inputs: true, codes: true, lock: true}));
+});
+
+test('An automatic refresh is single-flight, clears codes and preserves the idle deadline', async t => {
+    let now = 0;
+    const gate = deferred();
+    const f = fixture({now: () => now, refresh: () => gate.promise,
+        initialFields: {idlePolicy: {lifetimeMs: 90000, requestsOnly: true}}});
+    t.after(() => f.controller.pageHide());
+    await f.ready();
+    const {ensureAccounts} = f.presenterOptions();
+    now = 59999;
+    assert.equal(ensureAccounts(), true);
+    now++;
+    assert.equal(ensureAccounts(), false);
+    assert.equal(f.state().otp.rows[0].code, null);
+    assert.equal(f.state().refreshing, true);
+    await f.controller.refresh();
+    await f.controller.openCreate();
+    await settle();
+    assert.equal(ensureAccounts(), false);
+    assert.equal(f.count('probe'), 0);
+    assert.equal(f.count('refresh'), 1);
+    gate.resolve(snapshot());
+    await settle();
+    assert.equal(ensureAccounts(), true);
+    now = 90000;
+    assert.equal(ensureAccounts(), false);
+    assert.equal(f.state().status, german('inactive'));
+    assert.equal(f.count('close'), 1);
+});
+
+test('Hidden vaults do not poll and a short tab switch does not reload the list', async () => {
+    let now = 0;
+    const f = fixture({now: () => now});
+    await f.ready();
+    const {ensureAccounts} = f.presenterOptions();
+    const visibility = hidden => { f.doc.hidden = hidden; f.controller.visibilityChanged(); };
+    visibility(true);
+    now += 29999;
+    visibility(false);
+    assert.equal(ensureAccounts(), true);
+    visibility(true);
+    now += 90000;
+    await f.controller.refresh();
+    assert.equal(ensureAccounts(), false);
+    assert.equal(f.count('refresh'), 0);
+    visibility(false);
+    assert.equal(ensureAccounts(), false);
+    await settle();
+    assert.equal(f.count('refresh'), 1);
+    f.controller.pageHide();
+});
+
+test('Refresh cannot publish after logout, a stale reply or pagehide', async () => {
+    for (const cause of ['before', 'after', 'stale', 'pagehide']) {
+        let now = 1000;
+        const gate = deferred();
+        const f = fixture({now: () => now, refresh: () => gate.promise,
+            verify: count => count !== ({before: 4, after: 5})[cause]});
+        await f.ready();
+        const pending = f.controller.refresh();
+        await settle();
+        assert.equal(f.count('refresh'), cause === 'before' ? 0 : 1);
+        if (cause === 'pagehide') f.controller.pageHide();
+        if (cause === 'stale') now += 60000;
+        gate.resolve(snapshot());
+        await pending;
+        assert.equal(f.state().mode, 'locked');
+        assert.equal(f.state().snapshot, null);
+        assert.deepEqual(f.state().otp, emptyOtp());
+        assert.equal(f.state().refreshing, false);
+        assert.equal(f.state().status, german(cause === 'pagehide' ? 'session-ended' : 'refresh-failed'));
+    }
+});
+
+test('An in-flight create owns its readback, and an automatic list read cannot overlap it', async () => {
+    let now = 0;
+    const gate = deferred();
+    const f = fixture({now: () => now, create: () => gate.promise});
+    await f.ready();
+    await f.controller.openCreate();
+    const pending = f.controller.create(values());
+    now = 60000;
+    assert.equal(f.presenterOptions().ensureAccounts(), false);
+    await f.controller.refresh();
+    assert.equal(f.count('refresh'), 0);
+    f.session.listedAt = now;
+    gate.resolve({snapshot: snapshot(), id: 'created'});
+    await pending;
+    assert.equal(f.presenterOptions().ensureAccounts(), true);
+    assert.equal(f.state().status, german('entry-created'));
+    assert.equal(f.count('create'), 1);
+    f.controller.pageHide();
 });
 
 test('Idle expiry blocks a late copy and clears the UI before upstream close finishes', async () => {
