@@ -28,13 +28,13 @@ def run_cases(browser, passed):
             expect(page.locator('#passwords-otp-ap2-list img')).to_have_count(0)
             code = page.locator('.passwords-otp-ap3__code')
             expect(code).to_have_accessible_name(
-                f'Angezeigten OTP-Code für {title} kopieren' if language == 'de'
-                else f'Copy the displayed OTP code for {title}')
+                f'Verdeckten OTP-Code für {title} kopieren' if language == 'de'
+                else f'Copy the masked OTP code for {title}')
             code.click()
             expect(page.locator('#passwords-otp-ap3-feedback')).to_have_text(
                 'OTP-Code kopiert.' if language == 'de' else 'OTP code copied.')
             page.evaluate("window.dispatchEvent(new Event('languagechange'))")
-            expect(code).to_have_text(re.compile(r'^\d{6}$'))
+            expect(code).to_have_text('••••••')
             expect(page.locator('#passwords-otp-app')).to_have_attribute('lang', language)
             f.open()
             expect(page.locator('#passwords-otp-dialog-host')).to_have_attribute('lang', language)
@@ -119,7 +119,7 @@ def run_cases(browser, passed):
                 expect(master).to_be_focused()
                 expect(master).to_have_value('')
         expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('OTP accounts loaded.')
-        expect(page.locator('.passwords-otp-ap3__code')).to_have_text(re.compile(r'^\d{6}$'))
+        expect(page.locator('.passwords-otp-ap3__code')).to_have_text('••••••')
         f.expired = True
         page.locator('#passwords-otp-ap12-open').click()
         expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('The Passwords API session expired.')

@@ -4,7 +4,7 @@ import NcButton from '@nextcloud/vue/components/NcButton';
 import NcTextField from '@nextcloud/vue/components/NcTextField';
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent';
 const props = defineProps({view: {type: Object, required: true}, t: {type: Function, required: true}, query: String, feedback: String, scrubRevision: Number});
-const emit = defineEmits(['filter', 'copy']);
+const emit = defineEmits(['filter', 'copy', 'toggle-code']);
 // A synchronous security scrub can precede Vue's next tick. Reapply the final
 // values even if they equal the previous VNode, without remounting the focused
 // copy button. These directives only mirror the validated display snapshot.
@@ -50,8 +50,13 @@ function details(account) {
                     <button type="button" class="passwords-otp-ap3__code"
                         v-code="{code: row.code, revision: scrubRevision}"
                         v-disabled="{disabled: copyDisabled(row), revision: scrubRevision}"
-                        :disabled="copyDisabled(row)" :aria-label="t('copy-displayed', {title: row.account.title})"
+                        :disabled="copyDisabled(row)" :aria-label="t(row.revealed ? 'copy-displayed' : 'copy-masked', {title: row.account.title})"
                         @click="copyCode($event, row)" />
+                    <NcButton class="passwords-otp-reveal" :disabled="!row.revealed && copyDisabled(row)"
+                        :aria-label="t(row.revealed ? 'hide-account-code' : 'show-account-code', {title: row.account.title})"
+                        @click="$event.isTrusted && emit('toggle-code', row.account.id)">
+                        {{ t(row.revealed ? 'hide-code' : 'show-code') }}
+                    </NcButton>
                     <div class="passwords-otp-account__time" aria-live="off">
                         <span>{{ row.code ? t('validity', {count: Math.ceil(row.remainingMs / 1000)}) : t('code-checking') }}</span>
                         <progress v-progress="{value: row.remainingMs / 1000, revision: scrubRevision}" class="passwords-otp-ap3__progress" :max="row.account.period"

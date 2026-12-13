@@ -37,13 +37,68 @@ function setup({period = 30, now = 1000, verify = async () => true, calculate, e
         copyDisabled: () => view.rows[0]?.copyDisabled ?? true};
 }
 
+test('Only the chosen code is published and masked copy never reveals the value', async t => {
+    const copies = [];
+    const f = setup({accounts: [account('first'), account('second')],
+        calculate: async (id, now) => ({code: id === 'first' ? '012345' : '678901', ...timeSlot(now, 30)}),
+        writeClipboard: value => { copies.push(value); return Promise.resolve(); }});
+    t.after(() => f.p.dispose());
+    await settle();
+    const codes = () => f.view().rows.map(row => row.code);
+    const masked = ['••••••', '••••••'];
+    f.p.copy('first');
+    assert.deepEqual(copies, ['012345']);
+    assert.deepEqual(codes(), masked);
+    assert.doesNotMatch(JSON.stringify(f.view()), /012345|678901/);
+    f.p.toggleCode('first');
+    assert.deepEqual(codes(), ['012345', masked[1]]);
+    f.p.toggleCode('second');
+    assert.deepEqual(codes(), [masked[0], '678901']);
+    f.p.toggleCode('second');
+    assert.deepEqual(codes(), masked);
+    f.p.toggleCode('first');
+    f.p.filter('second');
+    f.p.toggleCode('first');
+    f.p.filter('');
+    assert.deepEqual(codes(), masked);
+    assert.equal(f.checks(), 1);
+    assert.equal(f.calculations(), 2);
+});
+
+test('Disclosure never transfers to the next slot or to a new snapshot with the same ID', async t => {
+    const f = setup();
+    t.after(() => f.p.dispose());
+    await settle();
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '123456');
+    f.setClock(31000);
+    await f.p.refresh();
+    await settle();
+    assert.equal(f.code(), '••••••');
+    f.p.toggleCode('one');
+    f.p.render(f.snapshot);
+    await settle();
+    assert.equal(f.code(), '••••••');
+    f.setClock(61000);
+    f.p.toggleCode('one');
+    assert.equal(f.code(), null);
+    await settle();
+    assert.equal(f.code(), '••••••');
+    f.p.toggleCode('one');
+    f.p.conceal();
+    assert.equal(f.code(), '••••••');
+    assert.equal(f.copies(), 0);
+});
+
 test('Account expiry blocks clipboard access even within a previously verified TOTP slot', async t => {
     let current = true;
     const f = setup({ensureAccounts: () => current});
     t.after(() => f.p.dispose());
     await settle();
-    assert.equal(f.code(), '123456');
+    assert.equal(f.code(), '••••••');
     current = false;
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '••••••');
     f.p.copy('one');
     assert.equal(f.copies(), 0);
 });
@@ -68,7 +123,7 @@ test('Normal guard is once per slot; countdown is local; clipboard is synchronou
     t.after(() => f.p.dispose());
     await settle();
     assert.equal(f.checks(), 1);
-    assert.equal(f.code(), '123456');
+    assert.equal(f.code(), '••••••');
     assert.equal(f.view().rows[0].remainingMs, 29000);
     f.setClock(2000);
     await f.p.refresh();
@@ -149,6 +204,7 @@ test('Timer-throttled clipboard cannot cross a 30-second auth boundary', async t
     const f = setup({period: 60, now: 29000, verify: () => ++calls === 1 ? true : check.promise});
     t.after(() => f.p.dispose());
     await settle();
+    f.p.toggleCode('one');
     assert.equal(f.code(), '123456');
     f.setClock(31000);
     f.p.copy('one');
@@ -257,6 +313,7 @@ test('Hide and return during verification rejects the old generation', async t =
     assert.equal(f.calculations(), 0);
     second.resolve(true);
     await settle();
+    f.p.toggleCode('one');
     assert.equal(f.code(), '123456');
 });
 
@@ -334,6 +391,7 @@ test('Configured digit length is enforced without numeric conversion', async t =
     t.after(() => f.p.dispose());
     await settle();
     f.p.copy('one');
+    f.p.toggleCode('one');
     assert.equal(f.code(), '001234');
     assert.equal(copied, '001234');
     const bad = setup({calculate: async () => ({code: '1234567', ...timeSlot(1000, 30)})});
@@ -450,6 +508,7 @@ test('A rejected obsolete signing operation does not lock the new render', async
     await settle();
     f.p.render(f.snapshot);
     await settle();
+    f.p.toggleCode('one');
     assert.equal(f.code(), '654321');
     sign.reject(new Error('obsolete signing operation'));
     await settle();
@@ -509,6 +568,7 @@ test('Replacing the session clears the former codes and rejects its pending sign
     assert.deepEqual(f.view(), {state: 'locked', rows: [], notice: ''});
     f.p.render(f.snapshot);
     await settle();
+    f.p.toggleCode('one');
     assert.equal(f.code(), '654321');
     sign.resolve({code: '123456', ...timeSlot(1000, 30)});
     await settle();
@@ -559,7 +619,7 @@ test('A boundary crossed while signing a later account clears every earlier code
             ? {code: '111111', ...timeSlot(time, 30)} : sign.promise});
     t.after(() => f.p.dispose());
     await settle();
-    assert.equal(f.view().rows[0].code, '111111');
+    assert.equal(f.view().rows[0].code, '••••••');
     assert.equal(f.view().rows[1].code, null);
     f.setClock(30001);
     sign.resolve({code: '222222', ...timeSlot(29999, 30)});
@@ -595,6 +655,7 @@ test('Locked render synchronously clears an already displayed code before any mi
     const f = setup();
     t.after(() => f.p.dispose());
     await settle();
+    f.p.toggleCode('one');
     assert.equal(f.code(), '123456');
     f.p.render({state: 'locked'});
     assert.deepEqual(f.view(), {state: 'locked', rows: [], notice: ''});

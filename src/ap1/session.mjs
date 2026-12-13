@@ -304,9 +304,10 @@ export class OtpVaultSession {
         if (this.state !== 'ready') throw new SessionFault('auth-required');
         if (this.#creating || this.#refreshing) throw new SessionFault('create-busy');
         if (typeof verifySession !== 'function') throw new SessionFault('create-auth-unavailable');
+        const shortSecretConfirmed = form?.shortSecretConfirmed === true;
         const values = buildNewOtpValues(form);
         const immutableForm = {label: values.label, username: values.username, password: values.password,
-            secret: parseOtpCustomFields(values.customFields).otp.secret};
+            secret: parseOtpCustomFields(values.customFields).otp.secret, shortSecretConfirmed};
         const existingIds = new Set(this.#knownIds);
         this.#creating = true;
         let attempted = false, payload = null;

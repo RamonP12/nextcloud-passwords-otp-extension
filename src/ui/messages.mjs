@@ -5,6 +5,7 @@ const CREATE_KEYS = Object.freeze({
     'create-invalid-username': 'create-error.create-invalid-username',
     'create-invalid-password': 'create-error.create-invalid-password',
     'create-invalid-secret': 'create-error.create-invalid-secret',
+    'create-confirm-short-secret': 'create-error.create-confirm-short-secret',
     'create-cse-unavailable': 'create-error.create-cse-unavailable',
     'cse-unavailable': 'create-error.cse-unavailable',
     'create-crypto-unavailable': 'create-error.create-crypto-unavailable',

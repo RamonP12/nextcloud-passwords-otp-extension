@@ -4,14 +4,27 @@ export class OtpCreateFault extends Error {
 }
 const ROOT_FOLDER = '00000000-0000-0000-0000-000000000000';
 const plainString = value => typeof value === 'string';
-export function buildNewOtpValues({label, username = '', password, secret} = {}) {
+const normalizeNewSecret = secret => normalizeBase32Secret(secret, {minBytes: 10});
+// Count decoded bytes, excluding separators, padding and unused Base32 bits.
+function strength(canonical) {
+    const bits = Math.floor(canonical.length * 5 / 8) * 8;
+    return {bits, requiresConfirmation: bits < 128, recommended: bits >= 160};
+}
+export function newSecretStrength(secret) {
+    const canonical = normalizeNewSecret(secret);
+    return canonical === null ? null : strength(canonical);
+}
+export function buildNewOtpValues({label, username = '', password, secret, shortSecretConfirmed} = {}) {
     if (!plainString(label) || !label.trim() || label.trim().length > 160) throw new OtpCreateFault('create-invalid-label');
     if (!plainString(username) || username.trim().length > 160) throw new OtpCreateFault('create-invalid-username');
     if (!plainString(password) || !password.trim() || password === '0' || password.length > 4096) {
         throw new OtpCreateFault('create-invalid-password');
     }
-    const canonical = normalizeBase32Secret(secret, {minBytes: 10});
+    const canonical = normalizeNewSecret(secret);
     if (canonical === null) throw new OtpCreateFault('create-invalid-secret');
+    if (strength(canonical).requiresConfirmation && shortSecretConfirmed !== true) {
+        throw new OtpCreateFault('create-confirm-short-secret');
+    }
     const title = label.trim(), user = username.trim();
     const otpConfiguration = {secret: canonical, type: 'totp', algorithm: 'sha1', digits: 6,
         period: 30, issuer: title, accountName: user || null};

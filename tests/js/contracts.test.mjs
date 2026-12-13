@@ -68,11 +68,11 @@ test('Creation remains the only own password mutation endpoint', () => {
     assert.match(read('src/ap1/session.mjs'), /#createBlocked/);
 });
 
-test('Retired HOTP implementation, metrics and manual lock stay absent', () => {
+test('Retired HOTP implementation and metrics stay absent', () => {
     for (const path of ['src/ap4', 'src/release-policy.mjs', 'js/ap0.js', 'css/ap0.css', 'scripts/matrix.py']) {
         assert.equal(existsSync(new URL(path, root)), false, path);
     }
-    assert.doesNotMatch(ownCode(), /hotpNext|importHotpKey|calculateHotp|OTP_HOTP_WRITE_TEST_ONLY|hotp-commit|passwords-otp-ap4|passwords-otp-ap1-lock|passwords-otp-ap0__metrics/);
+    assert.doesNotMatch(ownCode(), /hotpNext|importHotpKey|calculateHotp|OTP_HOTP_WRITE_TEST_ONLY|hotp-commit|passwords-otp-ap4|passwords-otp-ap0__metrics/);
 });
 
 test('German copy is retained and app subtree languages are explicit', () => {

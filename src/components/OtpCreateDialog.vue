@@ -1,17 +1,23 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import NcButton from '@nextcloud/vue/components/NcButton';
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch';
 import NcDialog from '@nextcloud/vue/components/NcDialog';
 import NcTextField from '@nextcloud/vue/components/NcTextField';
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField';
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard';
 import {createErrorMessage} from '../ui/messages.mjs';
+import {newSecretStrength} from '../ap12/create.mjs';
 import {clearFieldValidation, localizeInvalidField} from '../ui/form-validation.mjs';
 
 const props = defineProps({busy: Boolean, refreshing: Boolean, error: String,
     locale: {type: String, required: true}, t: {type: Function, required: true}});
-const emit = defineEmits(['close', 'create']);
+const emit = defineEmits(['close', 'create', 'lock']);
 const label = ref(''), username = ref(''), password = ref(''), secret = ref('');
+const strength = computed(() => newSecretStrength(secret.value));
+const shortSecretConfirmed = ref(false);
+const needsConfirmation = computed(() => strength.value?.requiresConfirmation && !shortSecretConfirmed.value);
+watch(secret, () => { shortSecretConfirmed.value = false; }, {flush: 'sync'});
 const clearedOnTabSwitch = ref(false);
 const labelField = ref(null), secretField = ref(null), feedback = ref(null);
 const errorMessage = computed(() => props.error ? createErrorMessage(props.error, props.t) : '');
@@ -27,20 +33,14 @@ function close() {
     emit('close');
 }
 function submit(event) {
-    if (props.busy || props.refreshing || !event.target.reportValidity()) return;
-    const values = {label: label.value, username: username.value, password: password.value, secret: secret.value};
+    if (props.busy || props.refreshing || needsConfirmation.value || !event.target.reportValidity()) return;
+    const values = {label: label.value, username: username.value, password: password.value, secret: secret.value,
+        shortSecretConfirmed: shortSecretConfirmed.value};
     clearedOnTabSwitch.value = false;
     clearSecrets();
     emit('create', values);
 }
 function onDialogKeydown(event) {
-    if (props.busy && event.key === 'Tab') {
-        // Disabling the submit control can otherwise move focus to the page
-        // body. There is no active action to tab to while the POST is pending.
-        event.preventDefault();
-        feedback.value?.focus();
-        return;
-    }
     // NcModal activates its focus trap only after the opening transition.
     // Keep keyboard containment and Escape available during that interval too.
     if (event.key === 'Escape') {
@@ -111,6 +111,16 @@ defineExpose({clearSecrets, focus});
             :error="invalid('secret')" :aria-invalid="invalid('secret')" data-otp-secret
             :helper-text="t('entry-secret-help')"
             spellcheck="false" autocapitalize="off" />
+        <div v-if="strength && !strength.recommended">
+            <NcNoteCard id="passwords-otp-key-advice" role="status"
+                :type="strength.requiresConfirmation ? 'warning' : 'info'">
+                {{ t(strength.requiresConfirmation ? 'short-secret-warning' : 'secret-recommendation', {bits: strength.bits}) }}
+            </NcNoteCard>
+            <NcCheckboxRadioSwitch v-if="strength.requiresConfirmation" v-model="shortSecretConfirmed"
+                type="checkbox" :disabled="busy" aria-describedby="passwords-otp-key-advice">
+                {{ t('confirm-short-secret') }}
+            </NcCheckboxRadioSwitch>
+        </div>
         <p class="passwords-otp-secondary">{{ t('entry-submit-help') }}</p>
         <div role="status" aria-live="polite">
             <NcNoteCard v-if="clearedOnTabSwitch" type="warning">{{ t('entry-cleared-on-tab-switch') }}</NcNoteCard>
@@ -122,8 +132,9 @@ defineExpose({clearSecrets, focus});
             <span v-else-if="refreshing">{{ t('accounts-refreshing') }}</span>
         </div>
         <template #actions>
+            <NcButton id="passwords-otp-dialog-lock" type="button" @click="emit('lock')">{{ t('lock') }}</NcButton>
             <NcButton id="passwords-otp-ap12-cancel" :disabled="busy" @click="close">{{ t('cancel') }}</NcButton>
-            <NcButton id="passwords-otp-ap12-save" type="submit" variant="primary" :disabled="busy || refreshing">
+            <NcButton id="passwords-otp-ap12-save" type="submit" variant="primary" :disabled="busy || refreshing || needsConfirmation">
                 {{ t(busy ? 'saving' : 'save') }}
             </NcButton>
         </template>
@@ -131,6 +142,7 @@ defineExpose({clearSecrets, focus});
 </template>
 
 <style>
+#passwords-otp-key-advice { margin-block: 0; }
 /* NcModal activates its focus trap only after the entrance transition. This
  * sensitive form must have focus protection immediately, including rapid
  * submit/pagehide sequences. Keep the override restricted to this dialog. */

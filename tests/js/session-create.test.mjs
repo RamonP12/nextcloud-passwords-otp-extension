@@ -5,6 +5,22 @@ import {fixture,synthetic,record,deferred,tick,clone} from './helpers.mjs';
 import {readEncryptionPreference,sha1ForPasswords} from '../../src/ap12/create.mjs';
 import {webcrypto} from 'node:crypto';
 const rejectCode=(promise,code)=>assert.rejects(promise,error=>error.code===code&&!error.message.includes('PRIVATE'));
+for (const mode of [0,1]) test('Short-key approval is local and gates the actual write, mode '+mode,async()=>{
+ const f=fixture({mode,challenge:!!mode});
+ await f.ready();
+ const form=synthetic({secret:'JBSWY3DPEHPK3PXP'});
+ const options={verifySession:async()=>true};
+ const before=f.calls.length;
+ await rejectCode(f.session.createNewOtp(form,options),'create-confirm-short-secret');
+ assert.equal(f.calls.length,before);
+ assert.equal(f.writes().length,0);
+ await f.session.createNewOtp({...form,shortSecretConfirmed:true},options);
+ assert.equal(f.writes().length,1);
+ assert.doesNotMatch(JSON.stringify(f.writes()),/shortSecretConfirmed/);
+ await rejectCode(f.session.createNewOtp(form,options),'create-confirm-short-secret');
+ assert.equal(f.writes().length,1);
+ f.session.dispose();
+});
 for(const [status,code] of [[401,'auth-invalid'],[403,'auth-rate-limited'],[412,'auth-required']]){
  for(const phase of ['load','authorize','list']) test(`Session ${phase} HTTP ${status} fails closed`,async()=>{
   const fail=()=>{throw {response:{status},message:'PRIVATE'};};

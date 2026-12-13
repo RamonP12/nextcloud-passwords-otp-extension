@@ -4,9 +4,33 @@ import {webcrypto,createHmac} from 'node:crypto';
 import {normalizeBase32Secret,parseOtpCustomFields,filterUnencryptedOtpRecords,searchOtpAccounts} from '../../src/ap2/parser.mjs';
 import {decodeBase32,importTotpKey,calculateTotp,timeSlot} from '../../src/ap3/totp.mjs';
 import {record,fixture} from './helpers.mjs';
-import {buildNewOtpValues} from '../../src/ap12/create.mjs';
+import {buildNewOtpValues,newSecretStrength} from '../../src/ap12/create.mjs';
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const base32=bytes=>{let bits=0,value=0,out='';for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){bits-=5;out+=alphabet[(value>>>bits)&31];}}if(bits)out+=alphabet[(value<<(5-bits))&31];return out;};
+test('New keys use the decoded length and explicit consent only below 128 bits', () => {
+ for (const size of [5,9,10,11,15,16,17,19,20,21]) {
+  const encoded=base32(Buffer.alloc(size, 7));
+  const padded=encoded.padEnd(Math.ceil(encoded.length/8)*8,'=');
+  const secret=' '+padded.slice(0,4).toLowerCase()+' - '+padded.slice(4)+' ';
+  const form={label:'Length',password:'synthetic',secret};
+  assert.equal(normalizeBase32Secret(secret),encoded);
+  if (size<10) {
+   assert.equal(newSecretStrength(secret),null);
+   assert.throws(()=>buildNewOtpValues({...form,shortSecretConfirmed:true}),{code:'create-invalid-secret'});
+   continue;
+  }
+  assert.deepEqual(newSecretStrength(secret),{bits:size*8,requiresConfirmation:size<16,recommended:size>=20});
+  if (size<16) {
+   for (const flag of [undefined,false,1,'true']) {
+    assert.throws(()=>buildNewOtpValues({...form,shortSecretConfirmed:flag}),{code:'create-confirm-short-secret'});
+   }
+   form.shortSecretConfirmed=true;
+  }
+  const payload=buildNewOtpValues(form);
+  assert.equal(parseOtpCustomFields(payload.customFields).otp.secret,encoded);
+  assert.equal('shortSecretConfirmed' in payload,false);
+ }
+});
 const vectors=[
  [59,'94287082','46119246','90693936'],[1111111109,'07081804','68084774','25091201'],
  [1111111111,'14050471','67062674','99943326'],[1234567890,'89005924','91819424','93441116'],
