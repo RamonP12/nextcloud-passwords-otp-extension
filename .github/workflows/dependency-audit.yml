@@ -1,0 +1,32 @@
+name: Weekly npm security audit
+on:
+  schedule:
+    - cron: '17 8 * * 1'
+      timezone: 'Europe/Zurich'
+  workflow_dispatch:
+  # Exercise changes to this workflow before and after merging them.
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/dependency-audit.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dependency-audit.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit locked npm dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the lockfile for known vulnerabilities
+        run: npm audit --package-lock-only --audit-level=low --include=dev --include=optional --include=peer --ignore-scripts

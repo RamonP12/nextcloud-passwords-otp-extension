@@ -63,6 +63,8 @@ Read [Security boundaries](docs/SECURITY_REVIEW.md) before enabling the app. The
 
 ## Development
 
+The [weekly npm audit](docs/DEVELOPMENT.md#weekly-npm-audit) checks the lockfile on `main` for newly reported vulnerabilities even when there are no commits.
+
 Use **Node.js 22.12+ within 22.x, or 24.x**, npm, Python 3.10+, PHP, and Chromium with Python Playwright for browser checks. A typical local sequence is:
 
 ```sh

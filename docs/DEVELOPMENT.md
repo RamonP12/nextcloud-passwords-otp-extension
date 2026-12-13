@@ -208,6 +208,14 @@ The verification workflow uses standard GitHub-hosted Ubuntu runners with read-o
 
 Report the result of the actual workflow run for the tested commit. The hosted artifact is an unsigned verification package. Live Nextcloud and AIO acceptance are separate checks. Routine Dependabot version-update PRs are paused by the zero limits in [Dependabot configuration](../.github/dependabot.yml). Security alerts and security-update PRs use separate repository settings.
 
+### Weekly npm audit
+
+Every Monday at 08:17 (`Europe/Zurich`), [Weekly npm security audit](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/workflows/dependency-audit.yml) checks the latest `package-lock.json` on `main` against npm advisories, even when the code has not changed. It includes development, optional and peer dependencies. It does not install packages, run project scripts, apply fixes or inspect deployed copies of the app.
+
+The job fails on findings of low severity or higher and on audit errors. Review the log to distinguish a finding from a registry error. Use **Run workflow** on `main` to repeat the check. Changes to the workflow itself also trigger a check on pull requests and pushes to `main`.
+
+[GitHub disables scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) after 60 days of inactivity in a public repository. If that happens, select the workflow in **Actions** and choose **Enable workflow**.
+
 ### Verification on 2026-11-20
 
 [PR #25](https://github.com/RamonP12/nextcloud-passwords-otp-extension/pull/25) restored the push and pull request triggers. The first push run exposed a timing issue in the browser test for vault inactivity. [PR #26](https://github.com/RamonP12/nextcloud-passwords-otp-extension/pull/26) let the dialog initialize its focus trap before jumping the test clock. The test still checks that inactivity locks the vault and clears the inputs without sending a Passwords keepalive.

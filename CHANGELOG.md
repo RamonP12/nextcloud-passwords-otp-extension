@@ -4,6 +4,7 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ## [Unreleased]
 
+- Check the npm lockfile every Monday and on demand with a [read-only GitHub Actions workflow](docs/DEVELOPMENT.md#weekly-npm-audit).
 - Update DOMPurify to 3.5.1 and scope the minimatch 11.0.13 override to WebDAV. Refresh the compatible transitive dependencies and reviewed license inventory.
 - Update Vue to 3.5.47, Nextcloud Vue to 9.15.0 and passwords-client to 1.0.0-beta.6167. Retain the post-render modal guard and the existing vault and API policies.
 - Use Vite 8 with Rolldown, refresh esbuild and the Vue plugin, and update the pinned GitHub Actions, Playwright and release build images. Keep the v1.1.4 archive checksums as the reproducibility reference.
