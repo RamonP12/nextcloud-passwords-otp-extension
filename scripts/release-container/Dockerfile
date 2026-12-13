@@ -1,12 +1,12 @@
 # Linux/amd64 manifests of the official Node and Python images.
-FROM docker.io/library/node:24.22.3-bookworm@sha256:aca79828f8a4afc627f189387c965625bcc419233946210a3b9522d90a59b5c6 AS node
-FROM docker.io/library/python:3.12.14-bookworm@sha256:c90be507635af19768837aa7eeb2f4ce89a74d62962a335497b9df8edfb7f19d
+FROM docker.io/library/node:24.24.0-bookworm@sha256:2d5b39aa633d9bf2eab1c6fcff0d76f19f9780a26a51b2619f7c7c65abbacb3d AS node
+FROM docker.io/library/python:3.12.16-bookworm@sha256:1e779b7cd34cfa31225685e16e8a09af62eebdc4901ad95e9858c4764338b596
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && test "$(node --version)" = v24.22.3 \
-    && test "$(npm --version)" = 11.19.1
+    && test "$(node --version)" = v24.24.0 \
+    && test "$(npm --version)" = 11.21.3
 
 # Match the classic zlib compression format across hosts. Verify the upstream
 # source before compilation and avoid an unpinned apt upgrade.
@@ -25,4 +25,4 @@ RUN set -eu; \
 ENV LD_LIBRARY_PATH=/opt/otp-zlib/lib \
     TZ=UTC \
     LC_ALL=C.UTF-8
-RUN python3 -c 'import sys, zlib; assert sys.version_info[:3] == (3, 12, 14); assert zlib.ZLIB_RUNTIME_VERSION == "1.4"'
+RUN python3 -c 'import sys, zlib; assert sys.version_info[:3] == (3, 12, 16); assert zlib.ZLIB_RUNTIME_VERSION == "1.4"'

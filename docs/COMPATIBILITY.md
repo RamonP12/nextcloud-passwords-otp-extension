@@ -38,6 +38,8 @@ eventless removal and per-user **Passwords** group isolation remain open.
 
 ## Unreleased source
 
+Development builds use Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
+
 The request-time guard accepts matching stable Passwords **2026.11.20–2026.11.29**
 manifests when the required private methods are available. Passwords is still
 required for every new OTP vault session. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md)

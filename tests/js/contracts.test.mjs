@@ -41,7 +41,7 @@ test('Single JS/CSS runtime inventory excludes fixtures and old imperative entry
     assert.match(read('vite.config.js'), /outDir: '\.build\/vite'/);
     assert.match(read('vite.config.js'), /entryFileNames: 'js\/app-120-dev\.mjs'/);
     assert.match(read('vite.config.js'), /return 'css\/app-120-dev\.css'/);
-    assert.match(read('vite.config.js'), /inlineDynamicImports: true/);
+    assert.match(read('vite.config.js'), /codeSplitting: false/);
     assert.match(read('vite.config.js'), /cssCodeSplit: false/);
     assert.equal(existsSync(new URL('src/ap1/index.js', root)), false);
     assert.doesNotMatch(ownCode(), /fixture-client|__cryptoFixture|__otpTest|__otpReferenceDependencies/);

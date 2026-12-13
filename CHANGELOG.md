@@ -4,6 +4,11 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ## [Unreleased]
 
+- Update DOMPurify to 3.5.1 and scope the minimatch 11.0.13 override to WebDAV. Refresh the compatible transitive dependencies and reviewed license inventory.
+- Update Vue to 3.5.47, Nextcloud Vue to 9.15.0 and passwords-client to 1.0.0-beta.6167. Retain the post-render modal guard and the existing vault and API policies.
+- Use Vite 8 with Rolldown, refresh esbuild and the Vue plugin, and update the pinned GitHub Actions, Playwright and release build images. Keep the v1.1.4 archive checksums as the reproducibility reference.
+- Give the shield SVG explicit dimensions so Firefox preserves the icon geometry when rasterizing it at small sizes.
+
 - Development builds use **1.2.0-dev**.
 - Add a [digest-pinned Docker build](docs/DEVELOPMENT.md#reproduce-release-archive-bytes-with-docker) and compare independent packages and the published v1.1.4 checksums in GitHub Actions.
 - Prevent Nextcloud Vue's delayed focus trap from activating after the OTP dialog has unmounted. Verify that restoring a page from the back-forward cache keeps the session-ended notice and clears sensitive fields even during dialog opening.
