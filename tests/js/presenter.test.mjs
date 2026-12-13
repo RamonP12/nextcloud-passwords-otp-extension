@@ -10,7 +10,7 @@ const account = (id = 'one', title = 'one', options = {}) =>
 const ready = (accounts, options = {}) => ({state: 'ready', otpCount: accounts.length,
     invalidOtpCount: 0, unsupportedOtpCount: 0, otpAccounts: accounts, ...options});
 
-function setup({period = 30, now = 1000, verify = async () => true, calculate,
+function setup({period = 30, now = 1000, verify = async () => true, calculate, ensureAccounts,
     writeClipboard = () => Promise.resolve(), accounts} = {}) {
     let clock = now, hidden = false, checks = 0, calculations = 0, copies = 0, fatals = 0;
     let view = {state: 'locked', rows: [], notice: ''};
@@ -21,7 +21,7 @@ function setup({period = 30, now = 1000, verify = async () => true, calculate,
             calculations++;
             return calculate ? calculate(id, time) : {code: '123456', ...timeSlot(time, period)};
         }};
-    const p = new TotpPresenter({t: createTranslator('de'), now: () => clock, isHidden: () => hidden,
+    const p = new TotpPresenter({t: createTranslator('de'), now: () => clock, isHidden: () => hidden, ensureAccounts,
         verifySession: async () => { checks++; return verify(); },
         writeClipboard: value => { copies++; return writeClipboard(value); },
         fatal: () => fatals++, notify: message => notifications.push(message),
@@ -36,6 +36,31 @@ function setup({period = 30, now = 1000, verify = async () => true, calculate,
         code: () => view.rows[0]?.code ?? null,
         copyDisabled: () => view.rows[0]?.copyDisabled ?? true};
 }
+
+test('Account expiry blocks clipboard access even within a previously verified TOTP slot', async t => {
+    let current = true;
+    const f = setup({ensureAccounts: () => current});
+    t.after(() => f.p.dispose());
+    await settle();
+    assert.equal(f.code(), '123456');
+    current = false;
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+});
+
+test('A signature completing after the list expires is never published', async t => {
+    const gate = deferred();
+    let current = true;
+    const f = setup({ensureAccounts: () => current, calculate: () => gate.promise});
+    t.after(() => f.p.dispose());
+    await settle();
+    assert.equal(f.calculations(), 1);
+    current = false;
+    gate.resolve({code: '123456', ...timeSlot(1000, 30)});
+    await settle();
+    assert.equal(f.code(), null);
+    assert.equal(f.copyDisabled(), true);
+});
 
 test('Normal guard is once per slot; countdown is local; clipboard is synchronous', async t => {
     let copied;

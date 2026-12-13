@@ -39,13 +39,14 @@ export class TotpPresenter {
     constructor({now = () => Date.now(),
         isHidden = () => globalThis.document?.hidden === true,
         writeClipboard = text => globalThis.navigator?.clipboard?.writeText(text),
-        fatal = () => {}, verifySession = async () => false, notify = () => {},
+        fatal = () => {}, verifySession = async () => false, ensureAccounts = () => true, notify = () => {},
         publish = () => {}, t = englishText} = {}) {
         this.now = now;
         this.isHidden = isHidden;
         this.writeClipboard = writeClipboard;
         this.fatal = fatal;
         this.verifySession = verifySession;
+        this.ensureAccounts = ensureAccounts;
         this.notify = notify;
         this.publish = publish;
         this.t = t;
@@ -143,20 +144,21 @@ export class TotpPresenter {
 
     visibilityChanged() {
         if (this.#disposed) return;
-        if (this.isHidden()) {
-            this.#checkedWindow = null;
-            this.#checkedAt = -Infinity;
-            this.#guardGeneration++;
-            this.#hideCodes();
-        } else void this.refresh();
+        if (this.isHidden()) this.invalidateCodes();
+        else void this.refresh();
     }
 
-    focusChanged() {
+    invalidateCodes() {
         if (this.#disposed) return;
         this.#checkedWindow = null;
         this.#checkedAt = -Infinity;
         this.#guardGeneration++;
         this.#hideCodes();
+    }
+
+    focusChanged() {
+        if (this.#disposed) return;
+        this.invalidateCodes();
         void this.refresh();
     }
 
@@ -168,6 +170,9 @@ export class TotpPresenter {
             return;
         }
         if (this.isHidden()) { this.#hideCodes(); return; }
+        // The existing clock also covers an empty list. A newly granted
+        // account must appear without waiting for a user action.
+        if (!this.ensureAccounts()) return;
         let requestedAt, windowId, newPeriodSlot = false;
         try {
             requestedAt = this.now();
@@ -225,7 +230,7 @@ export class TotpPresenter {
                     this.#publish();
                     const candidate = await this.#session.totpFor(id, now);
                     if (this.#disposed || this.isHidden() || epoch !== this.#epoch || refreshId !== this.#refreshId
-                            || this.#session?.state !== 'ready' || this.#session.disposed) return;
+                            || this.#session?.state !== 'ready' || this.#session.disposed || !this.ensureAccounts()) return;
                     // A result must belong to the requested slot. A malformed or
                     // permanently stale result is an error, not an infinite retry.
                     if (!candidate || candidate.counter !== slot.counter
@@ -259,7 +264,7 @@ export class TotpPresenter {
 
     copy(id) {
         if (this.#disposed || this.isHidden() || this.#guardPending || this.#snapshot.state !== 'ready'
-                || this.#session?.state !== 'ready' || this.#session.disposed) return;
+                || this.#session?.state !== 'ready' || this.#session.disposed || !this.ensureAccounts()) return;
         const cached = this.#codes.get(id), row = this.#rows.get(id);
         if (!cached || !row || row.hidden) return;
         let slot, currentWindow, now;

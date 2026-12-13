@@ -8,7 +8,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard';
 import {createErrorMessage} from '../ui/messages.mjs';
 import {clearFieldValidation, localizeInvalidField} from '../ui/form-validation.mjs';
 
-const props = defineProps({busy: Boolean, error: String,
+const props = defineProps({busy: Boolean, refreshing: Boolean, error: String,
     locale: {type: String, required: true}, t: {type: Function, required: true}});
 const emit = defineEmits(['close', 'create']);
 const label = ref(''), username = ref(''), password = ref(''), secret = ref('');
@@ -27,7 +27,7 @@ function close() {
     emit('close');
 }
 function submit(event) {
-    if (props.busy || !event.target.reportValidity()) return;
+    if (props.busy || props.refreshing || !event.target.reportValidity()) return;
     const values = {label: label.value, username: username.value, password: password.value, secret: secret.value};
     clearedOnTabSwitch.value = false;
     clearSecrets();
@@ -119,10 +119,11 @@ defineExpose({clearSecrets, focus});
             :role="error ? 'alert' : 'status'" :aria-live="error ? 'assertive' : 'polite'">
             <NcNoteCard v-if="error" type="error">{{ errorMessage }}</NcNoteCard>
             <span v-else-if="busy">{{ t('entry-creating') }}</span>
+            <span v-else-if="refreshing">{{ t('accounts-refreshing') }}</span>
         </div>
         <template #actions>
             <NcButton id="passwords-otp-ap12-cancel" :disabled="busy" @click="close">{{ t('cancel') }}</NcButton>
-            <NcButton id="passwords-otp-ap12-save" type="submit" variant="primary" :disabled="busy">
+            <NcButton id="passwords-otp-ap12-save" type="submit" variant="primary" :disabled="busy || refreshing">
                 {{ t(busy ? 'saving' : 'save') }}
             </NcButton>
         </template>

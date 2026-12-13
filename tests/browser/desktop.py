@@ -402,6 +402,90 @@ def main():
         copy.click()
         assert page.evaluate('window.__copied') == [direct.inner_text()]
         f.close(); passed('copy-feedback-while-focus-verification-is-pending')
+        f = Fixture(browser, records=[])
+        page = f.page
+        accounts = page.locator('#passwords-otp-ap2-list li')
+        f.records.append(record('shared', 'New shared account'))
+        page.evaluate('__otpTestTime += 60000')
+        expect(accounts).to_have_count(1)
+        expect(accounts.first).to_contain_text('New shared account')
+        expect(page.locator('.passwords-otp-ap3__copy')).to_be_enabled()
+        f.records.clear()
+        page.evaluate('__otpTestTime += 60000')
+        expect(accounts).to_have_count(0)
+        expect(page.locator('#passwords-otp-ap2-empty')).to_contain_text('Keine TOTP-Konten')
+        assert len([1 for path, method in f.calls if path.endswith('/password/list') and method == 'GET']) == 3
+        assert f.created == 0
+        f.close(); passed('visible-vault-picks-up-grant-and-revocation-including-empty-list')
+
+        f = Fixture(browser, records=[record('shared', 'Removed'), record('own', 'Retained')])
+        page = f.page
+        search = page.locator('#passwords-otp-ap2-search')
+        search.fill('Removed')
+        f.records.pop(0)
+        held = []
+        page.route('**/password/list', lambda route: held.append(route))
+        with page.expect_request('**/password/list'):
+            page.get_by_role('button', name='Konten aktualisieren').click()
+        expect(page.locator('#passwords-otp-refresh')).to_be_disabled()
+        expect(page.locator('.passwords-otp-ap3__code:visible')).to_have_text('—')
+        expect(page.locator('.passwords-otp-ap3__copy:visible')).to_be_disabled()
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        page.locator('.passwords-otp-ap3__copy:visible').click(force=True)
+        assert page.evaluate('__copied') == []
+        assert len(held) == 1
+        f.route(held.pop())
+        expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('OTP-Konten aktualisiert.')
+        expect(search).to_have_value('Removed')
+        expect(page.locator('#passwords-otp-ap2-list li:visible')).to_have_count(0)
+        expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(1)
+        search.fill('')
+        expect(page.locator('#passwords-otp-ap2-list li')).to_contain_text('Retained')
+        expect(page.locator('.passwords-otp-ap3__copy')).to_be_enabled()
+        assert not held and f.created == 0
+        f.close(); passed('manual-refresh-revokes-before-copy-and-preserves-filter')
+
+        f = Fixture(browser)
+        page = f.page
+        f.records.clear()
+        page.evaluate("""() => {
+            Object.defineProperty(document, 'hidden', {value: true, configurable: true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.__otpTestTime += 30000;
+            Object.defineProperty(document, 'hidden', {value: false, configurable: true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('focus'));
+        }""")
+        expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(0)
+        assert len([1 for path, _ in f.calls if path.endswith('/password/list')]) == 2
+        f.close(); passed('revalidate-shares-on-return-after-30-seconds')
+
+        f = Fixture(browser)
+        page = f.page
+        f.open()
+        f.fill()
+        f.records.clear()
+        page.evaluate('__otpTestTime += 60000')
+        expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(0)
+        expect(page.locator('#passwords-otp-ap12-secret')).to_have_value(SECRET)
+        expect(page.locator('#passwords-otp-ap12-save')).to_be_enabled()
+        assert f.created == 0
+        f.save()
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        expect(page.locator('#passwords-otp-ap2-list li')).to_have_count(1)
+        expect(page.locator('#passwords-otp-ap2-list li')).to_contain_text('New fixture')
+        assert f.created == 1
+        f.close(); passed('periodic-refresh-preserves-open-dialog-and-exactly-one-save')
+
+        f = Fixture(browser)
+        page = f.page
+        page.route('**/password/list', lambda route: route.abort('failed'))
+        page.locator('#passwords-otp-refresh').click()
+        expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('Tresor wurde gesperrt')
+        expect(page.locator('#passwords-otp-ap2-section')).to_have_count(0)
+        expect(page.locator('#passwords-otp-ap1-reload')).to_be_visible()
+        f.close(); passed('failed-refresh-removes-codes-and-locks-vault')
+
         for theme in ['light', 'dark', 'brand']:
             for width, height in [(1440, 900), (1024, 768), (640, 450), (320, 720)]:
                 f = Fixture(browser, theme=theme, width=width, height=height)

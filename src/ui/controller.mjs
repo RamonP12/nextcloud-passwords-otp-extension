@@ -6,23 +6,27 @@ import {TotpPresenter} from '../ap3/ui.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from './messages.mjs';
 import {englishText} from '../l10n/translator.mjs';
 
+const LIST_LIFETIME_MS = 60_000;
+const BACKGROUND_LIMIT_MS = 30_000;
+
 /** Application lifecycle, independent of Vue. Only public display state leaves
  * this closure. Never put the session, client, keys or credential objects in a
  * reactive proxy/store: the domain classes use native private fields.
  */
 export function createOtpController({config, pageUrl, doc, fetcher,
     createClient, sodiumReady, publish = () => {}, clear = () => {}, focus = () => {}, t = englishText,
-    createSession = client => new OtpVaultSession(client),
+    createSession = client => new OtpVaultSession(client, {now}),
     createPresenter = options => new TotpPresenter(options),
     bootstrap = loadBootstrap, checkSession = makeSessionCheck, now = Date.now} = {}) {
     let session = null, presenter = null, started = false, ended = false, pageHidden = false;
     const bootstrapAbort = new AbortController();
     let state = {mode: 'loading', status: t('checking-session'), statusType: 'info',
         snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
-        canReload: false, unlockBusy: false, unlockError: '', createOpening: false,
+        canReload: false, refreshing: false, unlockBusy: false, unlockError: '', createOpening: false,
         createOpen: false, createBusy: false, createError: '', createBlocked: false};
     let checkNextcloud = async () => false;
     let idlePolicy = null, idleTimer, lastActivity;
+    let hiddenAt = null, refreshOnReturn = false;
     const verifySession = async () => checkIdle() && await checkNextcloud() === true && checkIdle();
     const update = patch => { state = {...state, ...patch}; publish(state); };
     const active = () => !ended && !pageHidden && !session?.disposed;
@@ -60,7 +64,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         try { clear({inputs: true, codes: true, lock: true}); }
         finally {
             update({mode: 'locked', snapshot: null, otp: {state: 'locked', rows: [], notice: ''},
-                query: '', feedback: '', createOpen: false, createBusy: false, createOpening: false,
+                query: '', feedback: '', refreshing: false, createOpen: false, createBusy: false, createOpening: false,
                 unlockBusy: false, unlockError: '', createError: '', canReload: true,
                 status: message, statusType: 'error'});
         }
@@ -93,7 +97,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             lastActivity = now();
             scheduleIdle();
         }
-        update({mode: snapshot.state, snapshot, query: authorized ? state.query : '',
+        update({mode: snapshot.state, snapshot, refreshing: false, query: authorized ? state.query : '',
             status: authorized ? t('accounts-loaded') : t('additional-authentication'),
             statusType: 'info', unlockError: ''});
         presenter.render(snapshot, state.query);
@@ -101,6 +105,47 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             if (snapshot.needsToken && !snapshot.providers.some(provider => provider.supported)) {
                 fail(t('configured-factor-unsupported'));
             } else focus(snapshot.needsChallenge ? 'master' : 'token');
+        }
+    }
+    // Account age starts when the list is requested, before decryption.
+    function freshList() {
+        const age = now() - session.listedAt;
+        return Number.isFinite(session.listedAt) && age >= 0 && age < LIST_LIFETIME_MS;
+    }
+    // Called synchronously on the presenter's clock, on resume, after signing
+    // and before copying. A throttled timer must never grant extra copy time.
+    function ensureAccounts() {
+        if (!ready() || doc.hidden || state.refreshing || state.createBusy) return false;
+        if (!refreshOnReturn && freshList()) return true;
+        if (state.createOpening) presenter.invalidateCodes();
+        else void refreshAccounts(false);
+        return false;
+    }
+    async function refreshAccounts(manual) {
+        if (doc.hidden || state.refreshing || state.createBusy || state.createOpening
+                || !ready(manual ? 'passwords' : undefined)) return;
+        try {
+            update({refreshing: true, feedback: ''});
+            presenter.invalidateCodes();
+            await requireSession();
+            if (doc.hidden) {
+                refreshOnReturn = true;
+                update({refreshing: false});
+                return;
+            }
+            refreshOnReturn = false;
+            const snapshot = await session.refreshAccounts();
+            await requireSession();
+            // Do not retry an already stale reply in a loop.
+            if (!freshList()) {
+                fail(t('refresh-failed'), true);
+                return;
+            }
+            showResult(snapshot);
+            if (manual && !ended) update({status: t('accounts-refreshed'), statusType: 'success'});
+        } catch (error) {
+            if (ended) return;
+            fail(error?.code === 'auth-rate-limited' ? messageFor(error.code, t) : t('refresh-failed'), true);
         }
     }
     function createFailure(error) {
@@ -131,7 +176,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 return;
             }
             checkNextcloud = checkSession(config, pageUrl, fetcher);
-            presenter = createPresenter({verifySession, t, isHidden: () => doc.hidden || pageHidden,
+            presenter = createPresenter({verifySession, ensureAccounts, now, t, isHidden: () => doc.hidden || pageHidden,
                 publish: otp => {
                     if (ended || pageHidden || (idlePolicy && !checkIdle())) return;
                     const nextRows = new Map(otp.rows.map(row => [row.account.id, row]));
@@ -192,7 +237,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         }
     }
     async function openCreate() {
-        if (state.createOpen || state.createBusy || state.createOpening || state.createBlocked || !ready('passwords')) return;
+        if (state.refreshing || state.createOpen || state.createBusy || state.createOpening || state.createBlocked || !ready('passwords')) return;
         update({createOpening: true});
         try {
             await requireSession();
@@ -212,7 +257,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         return true;
     }
     async function create(values) {
-        if (!state.createOpen || state.createBusy || state.createBlocked || !ready('passwords')) {
+        if (state.refreshing || !state.createOpen || state.createBusy || state.createBlocked || !ready('passwords')) {
             values.password = ''; values.secret = '';
             return;
         }
@@ -222,6 +267,8 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         try {
             clear({inputs: true});
             update({createBusy: true, createError: ''});
+            // The verified create readback replaces the same account/key map.
+            presenter.invalidateCodes();
             const created = await session.createNewOtp(requestValues, {verifySession});
             if (!ready()) return;
             update({createOpen: false, createBusy: false});
@@ -267,10 +314,18 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     return {
         activity: () => checkIdle('input'),
         start, unlock, openCreate, closeCreate, create, filter, pageHide, pageShow,
+        refresh: () => refreshAccounts(true),
         copy: id => { if (ready()) presenter.copy(id); },
         visibilityChanged: () => {
             if (!checkIdle()) return;
-            if (doc.hidden) clear({inputs: true, codes: true, background: true});
+            if (doc.hidden) {
+                hiddenAt ??= now();
+                clear({inputs: true, codes: true, background: true});
+            } else if (hiddenAt !== null) {
+                const elapsed = now() - hiddenAt;
+                if (elapsed < 0 || elapsed >= BACKGROUND_LIMIT_MS) refreshOnReturn = true;
+                hiddenAt = null;
+            }
             presenter?.visibilityChanged();
         },
         focusChanged: () => { if (checkIdle()) presenter?.focusChanged(); },

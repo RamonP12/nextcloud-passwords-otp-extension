@@ -78,6 +78,15 @@ async function scenario({challenge=false,twoFactor=false,cse=false,create=false,
    result=await session.unlock({password:master,providerId:'factor',otpCode:'654321'});
   }
   assert.equal(result.state,'ready');assert.equal(result.otpCount,cse?1:0);
+  if(cse && !create){
+   const [shared]=records.splice(0);
+   assert.equal((await session.refreshAccounts()).otpCount,0);
+   await assert.rejects(session.totpFor('seed'),error=>error.code==='unsupported-otp-type');
+   records.push(shared);
+   assert.equal((await session.refreshAccounts()).otpCount,1);
+   assert.match((await session.totpFor('seed',59000)).code,/^\d{6}$/);
+   assert.deepEqual(seen.slice(-2),Array(2).fill({method:'GET',path:'1.0/password/list'}));
+  }
   if(create){
    const before=clone(records);
    if(rateLimitBeforeCreate){

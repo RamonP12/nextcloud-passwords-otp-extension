@@ -79,6 +79,7 @@ export class OtpVaultSession {
     #totpKeys = new Map();
     #knownIds = new Set();
     #creating = false;
+    #refreshing = false;
     #createBlocked = false;
     #idlePolicy = null;
     constructor(client, options = {}) {
@@ -94,6 +95,8 @@ export class OtpVaultSession {
         this.invalidOtpCount = 0;
         this.unsupportedOtpCount = 0;
         this.disposed = false;
+        this.now = options.now ?? Date.now;
+        this.listedAt = null;
         this.decryptTimeoutMs = options.decryptTimeoutMs ?? 12000;
         this.subtle = options.subtle ?? globalThis.crypto?.subtle;
     }
@@ -171,13 +174,23 @@ export class OtpVaultSession {
         const settings = await this.client.getRequest().setPath('1.0/settings/list').send();
         this._checkActive();
         this.#idlePolicy = readIdlePolicy(settings.getData());
-        return this.readCount();
+        return this.#readAccounts();
+    }
+    async refreshAccounts() {
+        this._checkActive();
+        if (this.state !== 'ready' || this.#creating || this.#refreshing) throw new SessionFault('invalid-state');
+        this.#refreshing = true;
+        // No fallback to a previously authorized key while the list is in flight.
+        this.#totpKeys.clear();
+        try { return await this.#readAccounts(); }
+        finally { this.#refreshing = false; }
     }
     /** Normal reads decrypt only customFields plus metadata of valid TOTP accounts. */
-    async readCount({expectedCreation = null} = {}) {
+    async #readAccounts({expectedCreation = null} = {}) {
         this._checkActive();
         let staged = new Map();
         try {
+            const requestedAt = this.now();
             const response = await this.client.getRequest().setPath('1.0/password/list').send();
             this._checkActive();
             const records = response.getData();
@@ -234,6 +247,7 @@ export class OtpVaultSession {
             if (expectedCreation && verified !== 1) throw new SessionFault('create-unverified');
             this._checkActive();
             this.#knownIds = new Set(records.map(record => record.id).filter(id => typeof id === 'string'));
+            this.listedAt = requestedAt;
             this.count = records.length;
             this.cseChecked = cseChecked;
             this.otpAccounts = accounts;
@@ -288,7 +302,7 @@ export class OtpVaultSession {
         if (this.#createBlocked) throw new SessionFault('create-uncertain');
         this._checkActive();
         if (this.state !== 'ready') throw new SessionFault('auth-required');
-        if (this.#creating) throw new SessionFault('create-busy');
+        if (this.#creating || this.#refreshing) throw new SessionFault('create-busy');
         if (typeof verifySession !== 'function') throw new SessionFault('create-auth-unavailable');
         const values = buildNewOtpValues(form);
         const immutableForm = {label: values.label, username: values.username, password: values.password,
@@ -331,7 +345,7 @@ export class OtpVaultSession {
                     || existingIds.has(created.id)) throw new SessionFault('create-unverified');
             if (await verifySession() !== true) { this.dispose(); throw new SessionFault('auth-required'); }
             this._checkActive();
-            const snapshot = await this.readCount({expectedCreation: {...created, mode, values}});
+            const snapshot = await this.#readAccounts({expectedCreation: {...created, mode, values}});
             if (await verifySession() !== true) { this.dispose(); throw new SessionFault('auth-required'); }
             this._checkActive();
             return {snapshot, id: created.id};
@@ -356,15 +370,19 @@ export class OtpVaultSession {
         this._checkActive();
         if (this.state !== 'ready') throw new SessionFault('auth-required');
         if (typeof id !== 'string' || !this.#totpKeys.has(id)) throw new SessionFault('unsupported-otp-type');
+        const key = this.#totpKeys.get(id);
+        let result;
         try {
-            const result = await calculateTotp(this.#totpKeys.get(id), nowMs, this.subtle);
+            result = await calculateTotp(key, nowMs, this.subtle);
             this._checkActive();
             if (this.state !== 'ready') throw new SessionFault('auth-required');
-            return result;
         } catch (error) {
+            if (!this.disposed && key !== this.#totpKeys.get(id)) throw new SessionFault('unsupported-otp-type');
             this.dispose();
             throw new SessionFault(error instanceof SessionFault ? error.code : 'crypto-unavailable');
         }
+        if (key !== this.#totpKeys.get(id)) throw new SessionFault('unsupported-otp-type');
+        return result;
     }
     snapshot() {
         const ready = this.state === 'ready' && !this.disposed;
@@ -379,6 +397,7 @@ export class OtpVaultSession {
         this.#totpKeys.clear();
         this.#knownIds.clear();
         this.#idlePolicy = null;
+        this.listedAt = null;
         this.state = 'locked'; this.count = null; this.cseChecked = 0;
         this.otpAccounts = []; this.invalidOtpCount = 0; this.unsupportedOtpCount = 0;
     }

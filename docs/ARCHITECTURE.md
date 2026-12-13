@@ -55,6 +55,8 @@ Vue batches DOM updates. `clearSensitiveDom()` therefore synchronously erases di
 ## Preserved OTP and session invariants
 
 - One presenter owns the clock/cache for the authorized snapshot; row components do not independently perform authorization requests.
+- The same clock checks the age of the last Passwords list request, including when the account list is empty. A visible vault revalidates at 60 seconds, on return after at least 30 seconds hidden, or on manual refresh. A delayed clock tick cannot authorize a stale clipboard action. Hidden tabs do not start periodic list requests.
+- Refresh clears codes and invalidates pending calculations before any network wait. Nextcloud checks bracket the existing read-only `password/list` request. The session drops the previous keys before reading and replaces the entire account and key set after parsing. A failed check locks the vault. Refresh and creation are mutually exclusive. A verified create readback also supplies a fresh list.
 - New mandatory 30-second windows, individual account-period boundaries, backward time changes, visibility restoration and focus changes require appropriate session verification.
 - Asynchronous verification is bound to its request start and generation. A delayed response or HMAC completion cannot authorize a later window or revive a terminated session.
 - Search changes visibility without resetting authorization or recomputing valid codes. Hidden search results cannot be copied.
