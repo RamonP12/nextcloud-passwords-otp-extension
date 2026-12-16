@@ -1,19 +1,19 @@
 # Passwords OTP Generator – unofficial companion for Nextcloud Passwords
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
-[![Release: v1.1.4](https://img.shields.io/badge/release-v1.1.4-blue.svg)](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4)
+[![Release: v1.2.0](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0)
 
 An **independent, unofficial Nextcloud app** that displays time-based one-time password (TOTP) codes from [Nextcloud Passwords](https://apps.nextcloud.com/apps/passwords). It provides a focused interface without modifying the original Passwords application.
 
-**Latest published release: 1.1.4.** It checks Passwords on OTP requests and resumes access after reload when a compatible dependency returns. See the [1.1.4 upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md) and [changelog](CHANGELOG.md#114--session-handling-localization-and-compatibility-2026-11-20).
+**Latest published release: 1.2.0.** Codes start masked. You can lock the vault and refresh shared accounts on demand. Short setup keys require confirmation. See the [release notes and upgrade guidance](docs/RELEASE_1.2.0.md) and [changelog](CHANGELOG.md).
 
-**Release candidate: 1.2.0.** See [changes, verification and upgrade notes](docs/RELEASE_1.2.0.md). The compiled test packages are pending release approval.
+Development on `main` uses **1.2.1-dev**.
 
-Obtain the version-matched **tar.gz**, its checksum and build manifest from the [v1.1.4 GitHub Release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
+Obtain the version-matched **tar.gz**, its checksum and build manifest from the [v1.2.0 GitHub Release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
 
 ## Vue migration
 
-The 1.2.0 candidate uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
+Version 1.2.0 uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
 
 The migration includes a Vite build, local regression tests against the compiled application, and strict package and license checks. Read the [1.1.3 release and verification record](docs/VALIDATION_1.1.3.md), the [1.1.2 verification record](docs/VALIDATION_1.1.2.md), [historical 1.1.1 verification and local acceptance record](docs/VALIDATION_VUE_1.1.1.md), [migration implementation report](docs/NEXTCLOUD_VUE_MIGRATION.md) and [historical 1.1.0 candidate validation](docs/VALIDATION_VUE_1.1.0.md) for the exact scope of each result. GitHub Actions runs on pushes to `main`, pull requests targeting `main` and manual dispatch. See the [development verification record](docs/DEVELOPMENT.md#verification-on-2026-11-20) for the restored workflow and its results.
 
@@ -30,7 +30,7 @@ The migration includes a Vite build, local regression tests against the compiled
 - Lock the vault locally after inactivity according to Passwords settings.
 - Use Nextcloud component styling, keyboard-accessible controls, distinct status messages and responsive layouts.
 
-The 1.1.4 [localized interface](docs/LOCALIZATION.md) selects German or English from the browser's preferences and uses English when no supported preference matches. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
+The [localized interface](docs/LOCALIZATION.md) selects German or English from the browser's preferences and uses English when no supported preference matches. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
 
 ## Compatibility and verification
 
@@ -38,6 +38,7 @@ The 1.1.4 [localized interface](docs/LOCALIZATION.md) selects German or English 
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
 | Passwords integration | 1.1.4 and 1.2.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
+| Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). Packaged upgrade and production acceptance remain open. |
 | Version 1.1.4 | [Localhost acceptance and automated checks](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the [production AIO upgrade](docs/VALIDATION_1.1.4.md#maintainer-confirmed-production-aio-upgrade-2026-11-20) passed. |
 | Version 1.1.3 | [Published release and verification on MariaDB, SQLite and PostgreSQL with Redis](docs/VALIDATION_1.1.3.md) |
 | Version 1.1.2 | [Maintainer-confirmed localhost upgrade and normal dependency lifecycle](docs/LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) passed on one Nextcloud/MariaDB fixture; fresh install/removal, group separation and production AIO remain untested |
@@ -49,7 +50,7 @@ The earlier v1.0.0 results are historical evidence, not test results for the Vue
 
 ## Installation
 
-Start with [Installation](docs/INSTALLATION.md) and [AIO installation and rollback](docs/AIO_MANUAL_INSTALL.md). **Always use the installer scripts from the same source version as the archive.** Use the [`v1.1.4` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.1.4) for the published 1.1.4 package. Download the `v1.0.0` tagged scripts when working with the historical 1.0.0 archive.
+Start with [Installation](docs/INSTALLATION.md) and [AIO installation and rollback](docs/AIO_MANUAL_INSTALL.md). **Always use the installer scripts from the same source version as the archive.** Use the [`v1.2.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0) for the published 1.2.0 package. Download the `v1.0.0` tagged scripts when working with the historical 1.0.0 archive.
 
 The AIO tool supports **first-time installation only** and refuses an existing `passwords_otp` deployment, including older internal versions such as 0.7.3. The dependency migration checks prerequisites and adds no OTP data tables. For an existing 1.1.3 deployment, see the [verified AIO app-only upgrade](docs/VALIDATION_1.1.4.md#app-only-upgrade-procedure). [The 1.1.3 verification record](docs/VALIDATION_1.1.3.md) and [1.1.2 acceptance record](docs/LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) cover earlier versions.
 

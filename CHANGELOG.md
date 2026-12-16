@@ -2,9 +2,9 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [1.2.0] – Vault locking, masked codes and sharing updates (unreleased)
+## [1.2.0] – Vault locking, masked codes and sharing updates (2026-12-16)
 
-[Candidate notes and verification scope](docs/RELEASE_1.2.0.md)
+[Release notes and verification scope](docs/RELEASE_1.2.0.md)
 
 ### Using the vault
 
