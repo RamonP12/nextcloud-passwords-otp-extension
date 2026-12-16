@@ -1,5 +1,9 @@
 # Installation and version selection
 
+## Release candidate 1.2.0
+
+See [verification and the upgrade from 1.1.4](RELEASE_1.2.0.md#compatibility-and-upgrade). Use the candidate on a test instance only.
+
 ## Current GitHub release 1.1.4
 
 Use the [1.1.4 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the matching [release and upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md).
@@ -19,14 +23,14 @@ the tested combinations.
 
 | Archive | Required tooling | Intended scope |
 | --- | --- | --- |
-| `passwords_otp-1.1.3.tar.gz` | Matching release checksum, `BUILD.json` and a tested manual deployment procedure | Current compiled single-root Nextcloud distribution, unsigned |
-| `passwords_otp-1.1.3.zip` | Scripts from tag **`v1.1.3`**, matching `BUILD.json` | Current transactional localhost installer and scoped AIO first-install tooling |
+| `passwords_otp-1.1.3.tar.gz` | Matching release checksum, `BUILD.json` and a tested manual deployment procedure | Compiled single-root Nextcloud distribution, unsigned |
+| `passwords_otp-1.1.3.zip` | Scripts from tag **`v1.1.3`**, matching `BUILD.json` | Transactional localhost installer and scoped AIO first-install tooling |
 | Published `passwords_otp-1.1.2.zip` or `passwords_otp-1.1.2.tar.gz` | Scripts from tag **`v1.1.2`** and its release checksums | Historical dependency-lifecycle release |
 | Published `passwords_otp-1.1.1.zip` | Scripts from tag **`v1.1.1`** | Historical Vue release; no new dependency lifecycle enforcement |
 | Previously built `passwords_otp-1.1.0.zip` | Scripts from its exact source commit | Historical Vue candidate and its recorded local acceptance |
 | Published `passwords_otp-1.0.0.zip` | `aio_install.py` and `release.py` from tag **`v1.0.0`** | Historical first-install procedure documented below |
 
-**Current 1.1.3 scripts reject a 1.0.0 archive.** Never copy scripts from moving
+**The 1.1.3 scripts reject a 1.0.0 archive.** Never copy scripts from moving
 `main` when installing an older release. The installer, archive version and build
 manifest must agree. Older asset mappings exist only to verify and back up an
 existing app and restore it on a failed local transaction; they do not make an

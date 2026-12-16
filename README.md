@@ -5,21 +5,23 @@
 
 An **independent, unofficial Nextcloud app** that displays time-based one-time password (TOTP) codes from [Nextcloud Passwords](https://apps.nextcloud.com/apps/passwords). It provides a focused interface without modifying the original Passwords application.
 
-**Latest published release: 1.1.4.** It checks Passwords on OTP requests and resumes access after reload when a compatible dependency returns. Development on `main` uses **1.2.0-dev**. See the [1.1.4 upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md) and [changelog](CHANGELOG.md#114--session-handling-localization-and-compatibility-2026-11-20).
+**Latest published release: 1.1.4.** It checks Passwords on OTP requests and resumes access after reload when a compatible dependency returns. See the [1.1.4 upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md) and [changelog](CHANGELOG.md#114--session-handling-localization-and-compatibility-2026-11-20).
+
+**Release candidate: 1.2.0.** See [changes, verification and upgrade notes](docs/RELEASE_1.2.0.md). The compiled test packages are pending release approval.
 
 Obtain the version-matched **tar.gz**, its checksum and build manifest from the [v1.1.4 GitHub Release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
 
 ## Vue migration
 
-The current development source uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
+The 1.2.0 candidate uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
 
 The migration includes a Vite build, local regression tests against the compiled application, and strict package and license checks. Read the [1.1.3 release and verification record](docs/VALIDATION_1.1.3.md), the [1.1.2 verification record](docs/VALIDATION_1.1.2.md), [historical 1.1.1 verification and local acceptance record](docs/VALIDATION_VUE_1.1.1.md), [migration implementation report](docs/NEXTCLOUD_VUE_MIGRATION.md) and [historical 1.1.0 candidate validation](docs/VALIDATION_VUE_1.1.0.md) for the exact scope of each result. GitHub Actions runs on pushes to `main`, pull requests targeting `main` and manual dispatch. See the [development verification record](docs/DEVELOPMENT.md#verification-on-2026-11-20) for the restored workflow and its results.
 
 ## Features
 
-- View TOTP codes from your own and Passwords-shared entries. In 1.1.3, click the displayed code or use the separate copy button.
-- In **1.2.0-dev**, [copy a masked code or reveal one account](docs/USER_GUIDE.md#view-and-copy-codes), [lock the vault](docs/USER_GUIDE.md#lock-the-vault) from the toolbar or dialog, and review [key-length warnings](docs/USER_GUIDE.md#create-a-new-otp-entry) before saving a new entry.
-- In **1.2.0-dev**, [refresh shared accounts](docs/USER_GUIDE.md#refresh-shared-accounts) automatically or on demand without reloading the page.
+- View TOTP codes from your own and Passwords-shared entries. Click the code field or use the separate copy button.
+- In **1.2.0**, [copy a masked code or reveal one account](docs/USER_GUIDE.md#view-and-copy-codes), [lock the vault](docs/USER_GUIDE.md#lock-the-vault) from the toolbar or dialog, and review [key-length warnings](docs/USER_GUIDE.md#create-a-new-otp-entry) before saving a new entry.
+- In **1.2.0**, [refresh shared accounts](docs/USER_GUIDE.md#refresh-shared-accounts) automatically or on demand without reloading the page.
 - Search OTP accounts without losing the underlying entries or restarting authentication checks.
 - Generate codes locally with WebCrypto (RFC 6238; supported existing SHA-1, SHA-256 and SHA-512 configurations).
 - Create **new** Passwords entries with an Android-compatible TOTP custom field; manage sharing and later edits in the original Passwords app.
@@ -35,7 +37,7 @@ The 1.1.4 [localized interface](docs/LOCALIZATION.md) selects German or English 
 | Scope | Status |
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
-| Passwords integration | 1.1.4 accepts 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
+| Passwords integration | 1.1.4 and 1.2.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
 | Version 1.1.4 | [Localhost acceptance and automated checks](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the [production AIO upgrade](docs/VALIDATION_1.1.4.md#maintainer-confirmed-production-aio-upgrade-2026-11-20) passed. |
 | Version 1.1.3 | [Published release and verification on MariaDB, SQLite and PostgreSQL with Redis](docs/VALIDATION_1.1.3.md) |
 | Version 1.1.2 | [Maintainer-confirmed localhost upgrade and normal dependency lifecycle](docs/LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) passed on one Nextcloud/MariaDB fixture; fresh install/removal, group separation and production AIO remain untested |

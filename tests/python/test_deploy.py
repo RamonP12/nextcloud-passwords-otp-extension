@@ -97,6 +97,7 @@ class DeployTests(unittest.TestCase):
   self.assertEqual(deploy.asset_for_version('1.1.1'),'app-111')
   self.assertEqual(deploy.asset_for_version('1.1.2'),'app-112')
   self.assertEqual(deploy.asset_for_version('1.1.3'),'app-113')
+  self.assertEqual(deploy.asset_for_version('1.1.4'),'app-114')
   with self.assertRaises(deploy.DeploymentError):deploy.asset_for_version('0.7.99')
  def test_rollback_accepts_only_exact_reviewed_dependency_hooks(self):
   root=pathlib.Path(__file__).resolve().parents[2]
@@ -104,14 +105,16 @@ class DeployTests(unittest.TestCase):
   for name,sha in hooks.items():self.assertEqual(deploy.digest((root/name).read_bytes()),sha)
   deploy.require_schema_free('1.1.2',hooks|{'appinfo/info.xml':'fixture'})
   deploy.require_schema_free('1.1.3',hooks|{'appinfo/info.xml':'fixture'})
+  deploy.require_schema_free('1.1.4',hooks|{'appinfo/info.xml':'fixture'})
   deploy.require_schema_free('1.1.1',{'appinfo/info.xml':'fixture'})
-  for version,files in [('1.1.1',hooks),('1.1.2',{}),('1.1.2',hooks|{'appinfo/database.xml':'x'}),
+  for version,files in [('1.1.4',{}),('1.1.4',hooks|{'lib/Migration/Unknown.php':'x'}),
+                       ('1.1.1',hooks),('1.1.2',{}),('1.1.2',hooks|{'appinfo/database.xml':'x'}),
                        ('1.1.2',hooks|{'lib/Migration/Unknown.php':'x'}),
                        ('1.1.2',hooks|{next(iter(hooks)):'0'*64})]:
    with self.subTest(version=version,files=files),self.assertRaises(deploy.DeploymentError):
     deploy.require_schema_free(version,files)
  def test_http_verification_checks_esm_candidate_and_classic_rollback_assets(self):
-  for version,asset,extension in [(deploy.VERSION,'app-120-dev','mjs'),('1.1.3','app-113','mjs'),('1.1.2','app-112','mjs'),('1.1.1','app-111','mjs'),('1.1.0','app-110','mjs'),('1.0.0','app-100','js')]:
+  for version,asset,extension in [(deploy.VERSION,'app-120','mjs'),('1.1.4','app-114','mjs'),('1.1.3','app-113','mjs'),('1.1.2','app-112','mjs'),('1.1.1','app-111','mjs'),('1.1.0','app-110','mjs'),('1.0.0','app-100','js')]:
    with self.subTest(version=version):
     backend=deploy.DockerBackend();requested=[]
     bodies={'css/'+asset+'.css':b'CSS fixture','js/'+asset+'.'+extension:b'JS fixture'}
@@ -133,6 +136,14 @@ class DeployTests(unittest.TestCase):
      patch.object(deploy.urllib.request,'build_opener',return_value=Opener()):
      backend.verify(version,expected,{'passwords':'2026.11.20','enabled':'yes'})
     self.assertEqual(requested,list(bodies))
+ def test_120_upgrade_and_rollback_to_114(self):
+  with tempfile.TemporaryDirectory()as temp:
+   b,n,r=self.context(temp);b.version='1.1.4'
+   original=b.files.copy()
+   backup=deploy.transaction(b,n,deploy.VERSION,deploy.file_hashes(n),r)
+   self.assertEqual(b.version,'1.2.0')
+   deploy.rollback_successful(b,backup)
+   self.assertEqual((b.version,b.files,b.enabled),('1.1.4',original,True))
  def test_071_upgrade_and_explicit_rollback_to_070(self):
   with tempfile.TemporaryDirectory()as temp:
    b,n,r=self.context(temp);b.version='0.7.0'

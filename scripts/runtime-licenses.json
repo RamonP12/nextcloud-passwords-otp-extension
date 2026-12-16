@@ -1,5 +1,5 @@
 {
-  "app_version": "1.2.0-dev",
+  "app_version": "1.2.0",
   "graph_policy": "production dependencies, optional dependencies and required peers plus the Rolldown JS helper provider; optional-only peers excluded and checked against actual bundle inputs",
   "packages": {
     "node_modules/@babel/helper-string-parser": {

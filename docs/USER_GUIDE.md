@@ -1,16 +1,16 @@
 # User guide
 
-The app in [v1.1.3](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.3) appears as **Passwords OTP Generator** in Nextcloud navigation and on the administrator’s Apps page. The icon is a shield with a diagonal key cut-out. Published version 1.1.2 appears as **Passwort OTP Code Generator**. If the Apps page still shows the old shield after an update, see the [icon cache workaround](VALIDATION_1.1.3.md#apps-administration-icon-cache).
+The app appears as **Passwords OTP Generator** in Nextcloud navigation and on the administrator’s Apps page. The icon is a shield with a diagonal key cut-out. Published version 1.1.2 appears as **Passwort OTP Code Generator**. If the Apps page still shows the old shield after an update, see the [icon cache workaround](VALIDATION_1.1.3.md#apps-administration-icon-cache).
 
 ## Interface language
 
-The published 1.1.3 interface is German. The unreleased multilingual interface uses the first supported language in your browser preferences. For example, German (Switzerland) selects German, and French with no other supported preference selects English. Put your preferred supported language first in the browser, then reload the page or reopen the app. The Nextcloud menu can use a different language set by your account or administrator.
+Since 1.1.4, the app uses the first supported language in your browser preferences. For example, German (Switzerland) selects German, and French with no other supported preference selects English. Put your preferred supported language first in the browser, then reload the page or reopen the app. The Nextcloud menu can use a different language set by your account or administrator.
 
 The steps below show the published German labels. In English, use **Search TOTP accounts**, **Copy code**, **Add a new OTP entry**, **Save OTP** and **Cancel**. See [localization](LOCALIZATION.md) for details.
 
 ## Required Passwords app
 
-Users need access to both apps. Published 1.1.3 requires Passwords **2026.11.20** and can require explicit OTP reactivation after restoring Passwords. In the unreleased app, dependency loss blocks access at runtime. Once a compatible Passwords installation returns, reload the OTP page. [Dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
+Users need access to both apps. Published 1.1.3 requires Passwords **2026.11.20** and can require explicit OTP reactivation after restoring Passwords. From 1.1.4 onwards, dependency loss blocks access at runtime. Once a compatible Passwords installation returns, reload the OTP page. [Dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
 
 The interface cannot revoke a code already copied to another application. Normal session/window checks remain active. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) for detection timing and administrator recovery.
 
@@ -22,7 +22,7 @@ The interface cannot revoke a code already copied to another application. Normal
 4. Click the code field or activate **Code kopieren** for that account. Both controls support Tab, Enter and Space. In 1.1.2, use **Code kopieren**. Enter the copied code promptly in the service requesting it.
 5. Use **TOTP-Konten durchsuchen** to filter accounts; clear the search to restore the list. Searching does not discard accounts or reset their valid codes.
 
-In **1.2.0-dev**, codes start masked. Click the dots to copy the real code without displaying it. Choose **Anzeigen** (**Show**) to reveal one code, or **Verbergen** (**Hide**) to conceal it again. Showing another code hides the previous one. The app also conceals it when the window loses focus, the row is filtered out, a new code period begins, the creation dialog opens or revalidation starts.
+In **1.2.0**, codes start masked. Click the dots to copy the real code without displaying it. Choose **Anzeigen** (**Show**) to reveal one code, or **Verbergen** (**Hide**) to conceal it again. Showing another code hides the previous one. The app also conceals it when the window loses focus, the row is filtered out, a new code period begins, the creation dialog opens or revalidation starts.
 
 Copying and revealing are temporarily unavailable during verification and in the final 2.5 seconds of a code period. After verification, use a fresh click or keypress. A failed clipboard request is reported. Leading zeroes are preserved.
 
@@ -32,13 +32,13 @@ Codes change according to each account's configured period. Incorrect device tim
 
 ## Lock the vault
 
-In **1.2.0-dev**, choose **Tresor sperren** (**Lock vault**) in the toolbar or the new-entry dialog. This clears codes, local keys and unsaved form data in this tab immediately. The app also attempts to close its Passwords API session. If a save was underway, check Passwords for the entry before trying again.
+In **1.2.0**, choose **Tresor sperren** (**Lock vault**) in the toolbar or the new-entry dialog. This clears codes, local keys and unsaved form data in this tab immediately. The app also attempts to close its Passwords API session. If a save was underway, check Passwords for the entry before trying again.
 
 Use **Seite neu laden** (**Reload page**) to start a fresh session. Nextcloud stays signed in. Whether another challenge is required depends on your Passwords configuration. Sign out of Nextcloud before leaving a shared device. Locking cannot recall codes from the clipboard or another application.
 
 ## Refresh shared accounts
 
-In **1.2.0-dev**, choose **Konten aktualisieren** (**Refresh accounts**) to check the latest Passwords entries immediately. The app keeps the current search. Clear the search if you cannot see a new account.
+In **1.2.0**, choose **Konten aktualisieren** (**Refresh accounts**) to check the latest Passwords entries immediately. The app keeps the current search. Clear the search if you cannot see a new account.
 
 While the vault is visible, the app requests the list every 60 seconds. After at least 30 seconds in a hidden tab it requests the list again before showing codes. Codes and copying are unavailable during the check. A successful check removes entries that Passwords no longer returns. If the check fails, the vault locks. Reload the page to sign in again.
 
@@ -50,7 +50,7 @@ Choose **Neues OTP Passwort hinzufügen**. The app checks access before opening 
 
 Creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. Use the exact setup key supplied by the service. Ask the service for a longer key if possible. Adding characters yourself changes the codes.
 
-**1.2.0-dev** checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
+**1.2.0** checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
 
 | Key length | Effect |
 | --- | --- |
@@ -61,13 +61,13 @@ Creation uses **SHA-1, six digits and a 30-second period**. Check these settings
 
 Choose **OTP speichern** to confirm. Pressing Enter in an input field does not create an entry; keyboard activation of the save button still works. **Abbrechen** or Escape closes an idle dialog and clears the secret fields. While a save is in progress, cancellation and repeated submission are disabled. You can still lock the vault. On completion the new record is stored together with your other passwords in the original Passwords app. Use the Passwords app to edit, delete or share it with other Nextcloud users.
 
-Switching tabs clears the password and OTP secret in the open dialog. The title and username stay filled. The development version shows a message so you know to re-enter the cleared fields.
+Switching tabs clears the password and OTP secret in the open dialog. The title and username stay filled. The app shows a message so you know to re-enter the cleared fields.
 
 If the interface reports an uncertain save result, verify the original Passwords records before attempting another create operation. The app blocks a blind retry because the first request might already have been stored.
 
 ## Session and keyboard behavior
 
-In the unreleased app, OTP reads the Passwords inactivity duration and
+OTP reads the Passwords inactivity duration and
 keepalive mode from the API when the vault opens. The default duration is
 **600 seconds**. Reload OTP to apply a setting changed in Passwords.
 

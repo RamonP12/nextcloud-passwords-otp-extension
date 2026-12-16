@@ -36,15 +36,17 @@ eventless removal and per-user **Passwords** group isolation remain open.
 
 **Newer Nextcloud or Passwords versions are not automatically supported.** In particular, changes to `ApiTokenHelper`, `EnvironmentService`, session behavior or encryption formats require another compatibility review.
 
-## Unreleased source
+## Release candidate 1.2.0
 
-Development builds use Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
+See [the candidate notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
+
+The candidate uses Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
 
 The request-time guard accepts matching stable Passwords **2026.11.20–2026.11.29**
 manifests when the required private methods are available. Passwords is still
 required for every new OTP vault session. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
 for historical and current behavior. Both Node.js 22.12+ within 22.x and 24.x
-can build development packages. The install tools still require the exact
+can build candidate packages. The install tools still require the exact
 reviewed Passwords build. See [development verification](DEVELOPMENT.md#verification-on-2026-11-20).
 
 ## Historical published v1.0.0 evidence
@@ -63,8 +65,8 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.2.0-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.2.0** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 
-Published 1.1.3 uses German. The [unreleased language support](LOCALIZATION.md) covers German and English selected by browser preference, with separate Nextcloud shell language settings. Responsive layouts and automated checks improve coverage, but native browser zoom, assistive-technology behavior and complete WCAG conformance require separate evidence.
+Published 1.1.3 uses German. The [language support in 1.1.4 and 1.2.0](LOCALIZATION.md) covers German and English selected by browser preference, with separate Nextcloud shell language settings. Responsive layouts and automated checks improve coverage, but native browser zoom, assistive-technology behavior and complete WCAG conformance require separate evidence.

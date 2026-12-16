@@ -1,6 +1,6 @@
 # Passwords prerequisite and lifecycle
 
-The unreleased OTP source permits stable Passwords builds **2026.11.20 through
+OTP 1.1.4 and the 1.2.0 candidate permit stable Passwords builds **2026.11.20 through
 2026.11.29** in the 2026.11 release line. Passwords must be installed, enabled,
 and accessible to the current user. The installed version must match the
 on-disk manifest. The developer-reviewed upstream package is Passwords
@@ -11,7 +11,7 @@ nightlies and LSR variants require a compatibility review. [Upstream version scr
 
 ## What happens when Passwords is unavailable
 
-| Situation | Unreleased OTP behavior |
+| Situation | OTP 1.1.4 and 1.2.0 behavior |
 | --- | --- |
 | First installation with no recorded migration and Passwords absent, disabled or incompatible | The schema migration rejects registration. Nextcloud may already have extracted the app files. |
 | A registered OTP instance opens while Passwords is absent, disabled, incompatible or has an update pending | Initial page state and bootstrap are unavailable. Session status denies continued use. |
