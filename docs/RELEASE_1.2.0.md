@@ -1,0 +1,75 @@
+# Passwords OTP Generator 1.2.0
+
+**Release candidate · pending publication.** The last published version is
+[1.1.4](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4).
+
+## Changes since 1.1.4
+
+- Codes start masked. Click the dots to copy the code directly, or reveal
+  one account at a time. Losing focus or starting a new code period hides it.
+- **Lock vault** clears codes, local keys and unsaved inputs in this tab.
+  Nextcloud stays signed in. If you locked during a save, check Passwords
+  for the entry before trying again.
+- **Refresh accounts** checks sharing changes on demand. A visible vault
+  checks every minute and refreshes on return after at least 30 seconds in
+  the background. Copying pauses during the check. A failed check locks
+  the vault. A revocation takes effect when Passwords stops returning the
+  entry. Replace a previously disclosed secret at the service if needed.
+- New keys below 80 bits remain blocked. A key of 80–127 bits now needs
+  explicit confirmation. At 128–159 bits the form recommends 160 bits.
+  Existing supported entries remain readable.
+- Updated dependencies and build tools, fixed delayed dialog focus and
+  improved small-icon rendering in Firefox. See the [changelog](../CHANGELOG.md)
+  and [user guide](USER_GUIDE.md).
+
+## Compatibility and upgrade
+
+The package targets Nextcloud 35 and PHP 8.3–8.5. Runtime checks require
+a compatible, enabled Passwords build in the stable 2026.11.20–2026.11.29
+range. The installer tools require 2026.11.20. The
+[Passwords WebUI token scope](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1)
+remains unchanged.
+
+Upgrading from 1.1.4 introduces no OTP schema or record conversion.
+Preserve the existing activation scope and a recoverable backup. The
+[earlier AIO procedure](VALIDATION_1.1.4.md#app-only-upgrade-procedure)
+documents the prior upgrade. The AIO Python installer is for first installs only.
+The localhost fixture tool now recognises the 1.1.4 assets and migration hooks.
+
+For an isolated installation check, use the compiled
+`passwords_otp-1.2.0.tar.gz` with its single `passwords_otp/` root.
+The matching `passwords_otp-1.2.0.zip` is for the scoped installer tools.
+Verify each SHA-256 file and match `BUILD.json` to the exact source commit.
+Confirm the original group access, version 1.2.0 and the served
+`js/app-120.mjs` and `css/app-120.css`. The unsigned packages carry
+`production_approved=false`. [App Store signing](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14)
+remains separate.
+
+## Verification scope
+
+The operator reported four focused checks on the
+[development checkout](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/419416397c99ff60cbc8cb3f6084522d20fea927).
+The lab used the checkout directly. Acceptance of the packaged upgrade and
+production deployment remain outstanding.
+
+| Check | Reported result |
+| --- | --- |
+| Visible vault after revocation | Passwords stopped returning the entry after 278 seconds. OTP removed it after 295 seconds. Search and copy no longer exposed it. |
+| Manual lock during entry | The dialog and inputs cleared without a write. |
+| Short-key confirmation | Chromium and Firefox rejected unconfirmed 80- and 120-bit keys. Confirmation created a single valid record with and without client-side encryption. |
+| Masked copy and concealment | The copied code matched an independent reference. Rollover, filtering, opening the dialog and refreshing restored masking. |
+
+Real focus and background-tab behaviour and cross-tab logout remain
+incompletely verified. The automated browser suite uses simulated server responses.
+
+### Finding F · early session lock
+
+Several lab runs displayed the invalid Nextcloud session message shortly after
+login. Four retained observations occurred after 16.7–20.6 seconds. The
+message also covers cases where session verification cannot complete.
+No failing response or network error was captured at the time of the lock.
+The cause remains open. The vault continued to fail closed.
+
+If the message appears, reload and authenticate as prompted. If it recurs,
+record the timing and HTTP status or transport error of the session check
+without credentials, request bodies, cookies or session identifiers.

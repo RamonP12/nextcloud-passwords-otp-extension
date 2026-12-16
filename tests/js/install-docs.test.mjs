@@ -12,8 +12,15 @@ test('current release metadata and historical acceptance are distinguished in pu
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
     const publishedVersion = '1.1.4';
-    assert.equal(version, '1.2.0-dev');
-    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
+    assert.equal(version, '1.2.0');
+    assert.ok(readme.includes(`Release candidate: ${version}`));
+    const notes = `docs/RELEASE_${version}.md`;
+    assert.ok(readme.includes(notes));
+    assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+    for (const suffix of ['zip', 'tar.gz']) {
+        assert.ok(read(notes).includes(`passwords_otp-${version}.${suffix}`));
+    }
+    assert.ok(!readme.includes(`Latest published release: ${version}`));
     assert.ok(readme.includes(`Latest published release: ${publishedVersion}`));
     assert.ok(readme.includes('/blob/v' + publishedVersion + '/docs/RELEASE_' + publishedVersion + '.md'));
     assert.ok(readme.includes('/releases/tag/v' + publishedVersion + ')'));
@@ -86,7 +93,7 @@ test('weekly npm audit checks the lockfile with read-only access and propagates 
 });
 
 test('public docs do not expose the operator pilot server identity', () => {
-    const docs = ['README.md', 'docs/INSTALLATION.md', 'docs/AIO_MANUAL_INSTALL.md', 'docs/ARCHITECTURE.md', 'docs/COMPATIBILITY.md', 'docs/USER_GUIDE.md', 'docs/DEVELOPMENT.md', 'docs/VALIDATION.md', 'docs/VALIDATION_1.1.3.md', 'docs/SECURITY_REVIEW.md'];
+    const docs = ['README.md', 'docs/INSTALLATION.md', 'docs/AIO_MANUAL_INSTALL.md', 'docs/ARCHITECTURE.md', 'docs/COMPATIBILITY.md', 'docs/USER_GUIDE.md', 'docs/DEVELOPMENT.md', 'docs/VALIDATION.md', 'docs/VALIDATION_1.1.3.md', 'docs/RELEASE_1.2.0.md', 'docs/SECURITY_REVIEW.md'];
     for (const name of docs) {
         assert.doesNotMatch(read(name), /ncservervivaffeld|vivakirche-frauenfeld|ChurchTools-\d+|10\.10\.30\.3/i, name);
     }
