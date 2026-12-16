@@ -1,10 +1,10 @@
 # Installation and version selection
 
-## Release candidate 1.2.0
+## Current GitHub release 1.2.0
 
-See [verification and the upgrade from 1.1.4](RELEASE_1.2.0.md#compatibility-and-upgrade). Use the candidate on a test instance only.
+Use the [compiled 1.2.0 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) with their matching checksums and `BUILD.json`. For a manual deployment use `passwords_otp-1.2.0.tar.gz`. For the ZIP use the [v1.2.0 installer tools](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0/scripts). Review the [upgrade notes and verification limits](RELEASE_1.2.0.md#compatibility-and-upgrade) before upgrading from 1.1.4. The packaged upgrade still needs acceptance on a test instance.
 
-## Current GitHub release 1.1.4
+## Previous GitHub release 1.1.4
 
 Use the [1.1.4 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the matching [release and upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md).
 

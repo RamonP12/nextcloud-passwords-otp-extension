@@ -1,6 +1,6 @@
 # Passwords prerequisite and lifecycle
 
-OTP 1.1.4 and the 1.2.0 candidate permit stable Passwords builds **2026.11.20 through
+OTP 1.1.4 and 1.2.0 permit stable Passwords builds **2026.11.20 through
 2026.11.29** in the 2026.11 release line. Passwords must be installed, enabled,
 and accessible to the current user. The installed version must match the
 on-disk manifest. The developer-reviewed upstream package is Passwords

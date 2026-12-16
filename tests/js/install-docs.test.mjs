@@ -11,20 +11,23 @@ const exists = name => existsSync(path.join(ROOT, name));
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
-    const publishedVersion = '1.1.4';
-    assert.equal(version, '1.2.0');
-    assert.ok(readme.includes(`Release candidate: ${version}`));
-    const notes = `docs/RELEASE_${version}.md`;
+    const publishedVersion = '1.2.0';
+    assert.equal(version, '1.2.1-dev');
+    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
+    const notes = `docs/RELEASE_${publishedVersion}.md`;
     assert.ok(readme.includes(notes));
-    assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+    assert.ok(read('CHANGELOG.md').includes(`## [${publishedVersion}]`));
     for (const suffix of ['zip', 'tar.gz']) {
-        assert.ok(read(notes).includes(`passwords_otp-${version}.${suffix}`));
+        assert.ok(read(notes).includes(`passwords_otp-${publishedVersion}.${suffix}`));
     }
     assert.ok(!readme.includes(`Latest published release: ${version}`));
     assert.ok(readme.includes(`Latest published release: ${publishedVersion}`));
-    assert.ok(readme.includes('/blob/v' + publishedVersion + '/docs/RELEASE_' + publishedVersion + '.md'));
     assert.ok(readme.includes('/releases/tag/v' + publishedVersion + ')'));
-    assert.doesNotMatch(readme, /\*\*Latest published release: 1\.1\.4 \(unreleased\)/);
+    assert.ok(readme.includes('/tree/v' + publishedVersion + ')'));
+    assert.ok(read('docs/INSTALLATION.md').includes('## Current GitHub release ' + publishedVersion));
+    assert.ok(read(notes).includes('/releases/tag/v' + publishedVersion + ')'));
+    assert.doesNotMatch(read(notes), /pending publication/i);
+    assert.match(read('CHANGELOG.md'), /\[1\.2\.0\].*2026-12-16/);
     assert.match(readme, /published \*\*v1\.0\.0\*\*/);
     for (const marker of ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/NEXTCLOUD_VUE_MIGRATION.md', 'THIRD_PARTY_NOTICES.md', '.github/SECURITY.md']) {
         assert.ok(readme.includes(marker), marker);

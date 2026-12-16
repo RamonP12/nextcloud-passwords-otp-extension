@@ -1,7 +1,6 @@
 # Passwords OTP Generator 1.2.0
 
-**Release candidate · pending publication.** The last published version is
-[1.1.4](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4).
+[Published on 2026-12-16](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) from [8201bcb](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/8201bcbc82218203b9221ccfdb181f973dd03f0a). Download the compiled TAR or ZIP and its matching SHA-256 file from the release.
 
 ## Changes since 1.1.4
 
@@ -46,6 +45,13 @@ Confirm the original group access, version 1.2.0 and the served
 remains separate.
 
 ## Verification scope
+
+The [final CI run](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49885430111) passed all three jobs. It verified two independent builds, the npm audit, the test suites and the synthetic Chromium checks. A separate local Firefox run passed the same 53 browser cases. The [publication job](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49886456590) checked all five file digests before publishing. An [anonymous download check](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49886748987) verified the public files again.
+
+| Archive | SHA-256 |
+| --- | --- |
+| `passwords_otp-1.2.0.tar.gz` | `706b90d606145ca6b7a45f6309b67781459985e4e4c0af30d6af8cc28482cf2a` |
+| `passwords_otp-1.2.0.zip` | `dfc049139603ecd69cb4f3cc62c573c86364f19b01f11f9aafab7bec8ff48f5a` |
 
 The operator reported four focused checks on the
 [development checkout](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/419416397c99ff60cbc8cb3f6084522d20fea927).

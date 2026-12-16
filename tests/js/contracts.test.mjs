@@ -11,7 +11,7 @@ const ownCode = () => sources('src').map(read).join('\n');
 
 test('Version, generated asset references and exactly pinned direct dependencies agree', () => {
     const pkg = JSON.parse(read('package.json')), lock = JSON.parse(read('package-lock.json'));
-    assert.equal(pkg.version, '1.2.0');
+    assert.equal(pkg.version, '1.2.1-dev');
     assert.equal(lock.version, pkg.version); assert.equal(lock.packages[''].version, pkg.version);
     assert.deepEqual(pkg.dependencies, lock.packages[''].dependencies);
     assert.deepEqual(pkg.devDependencies, lock.packages[''].devDependencies);
@@ -19,9 +19,9 @@ test('Version, generated asset references and exactly pinned direct dependencies
     assert.equal(read('appinfo/info.xml').match(/<version>([^<]+)<\/version>/)?.[1], pkg.version);
     assert.equal(read('templates/main.php').match(/data-template-build="([^"]+)"/)?.[1], pkg.version);
     assert.equal(read('scripts/release.py').match(/^VERSION='([^']+)'/m)?.[1], pkg.version);
-    assert.match(read('src/main.js'), /PASSWORDS_OTP_JS_120_VERIFIED/);
-    assert.match(read('src/styles.css'), /PASSWORDS_OTP_CSS_120_VERIFIED/);
-    assert.equal((read('lib/Controller/PageController.php').match(/'app-120'/g) || []).length, 2);
+    assert.match(read('src/main.js'), /PASSWORDS_OTP_JS_121_DEV_VERIFIED/);
+    assert.match(read('src/styles.css'), /PASSWORDS_OTP_CSS_121_DEV_VERIFIED/);
+    assert.equal((read('lib/Controller/PageController.php').match(/'app-121-dev'/g) || []).length, 2);
 });
 
 test('Runtime is precompiled Vue3 with Nextcloud9 components and explicit production devtools disabled', () => {
@@ -39,8 +39,8 @@ test('Runtime is precompiled Vue3 with Nextcloud9 components and explicit produc
 
 test('Single JS/CSS runtime inventory excludes fixtures and old imperative entry', () => {
     assert.match(read('vite.config.js'), /outDir: '\.build\/vite'/);
-    assert.match(read('vite.config.js'), /entryFileNames: 'js\/app-120\.mjs'/);
-    assert.match(read('vite.config.js'), /return 'css\/app-120\.css'/);
+    assert.match(read('vite.config.js'), /entryFileNames: 'js\/app-121-dev\.mjs'/);
+    assert.match(read('vite.config.js'), /return 'css\/app-121-dev\.css'/);
     assert.match(read('vite.config.js'), /codeSplitting: false/);
     assert.match(read('vite.config.js'), /cssCodeSplit: false/);
     assert.equal(existsSync(new URL('src/ap1/index.js', root)), false);
