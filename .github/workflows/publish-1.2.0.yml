@@ -1,36 +1,19 @@
-name: Publish verified Passwords OTP 1.2.0
+name: Verify public Passwords OTP 1.2.0 downloads
 on:
   push:
     branches: ['release/publish-1.2.0-8201bcb']
     paths: ['.github/workflows/publish-1.2.0.yml']
-permissions:
-  actions: read
-  contents: write
-concurrency: publish-passwords-otp-1-2-0
+permissions: {}
 jobs:
-  release:
-    if: github.repository == 'RamonP12/nextcloud-passwords-otp-extension' && github.actor == 'RamonP12' && github.event.before == '8201bcbc82218203b9221ccfdb181f973dd03f0a'
+  public-downloads:
+    if: github.repository == 'RamonP12/nextcloud-passwords-otp-extension' && github.event.before == '74d31bb8c8e09af0538e3debbedac1ba3146b8f1'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Verify the main build and five draft asset digests before publishing v1.2.0
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE: '8201bcbc82218203b9221ccfdb181f973dd03f0a'
+      - name: Download all five public files without authentication and verify SHA-256
         shell: bash
         run: |
           set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$repo/branches/main" --jq '.commit.sha')" = "$SOURCE"
-          gh api "$repo/actions/runs/49885430111" | jq -e --arg sha "$SOURCE" '
-            .head_sha == $sha and .head_branch == "main" and .event == "push" and
-            .path == ".github/workflows/ci.yml" and .conclusion == "success"'
-          gh api "$repo/actions/artifacts/17038664022" | jq -e --arg sha "$SOURCE" '
-            .workflow_run.id == 49885430111 and .workflow_run.head_sha == $sha and
-            .name == "passwords-otp-unreleased-test-package" and .expired == false and
-            .digest == "sha256:790c8699b6db4037980d725b7a43460685ff40b36376de6161951c75a6d86412"'
-          gh api "$repo/actions/artifacts/17038664022/zip" > build.zip
-          echo '790c8699b6db4037980d725b7a43460685ff40b36376de6161951c75a6d86412  build.zip' | sha256sum -c -
           cat > expected.sha256 <<'HASHES'
           67d236d32a48536d155e38afd2f20b1f6c30d0d0325d08185d1ced30a899b093  BUILD.json
           706b90d606145ca6b7a45f6309b67781459985e4e4c0af30d6af8cc28482cf2a  passwords_otp-1.2.0.tar.gz
@@ -38,50 +21,9 @@ jobs:
           dfc049139603ecd69cb4f3cc62c573c86364f19b01f11f9aafab7bec8ff48f5a  passwords_otp-1.2.0.zip
           a8f3d4dff7a66cea0ad3f3fecce23210b66e03ec94edb82867e10cb13cd7f22d  passwords_otp-1.2.0.zip.sha256
           HASHES
-          mkdir verified
           while read -r hash name; do
-            unzip -p build.zip "$name" > "verified/$name"
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 20 --retry 2 --output "$name" "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.2.0/$name"
           done < expected.sha256
-          (cd verified && sha256sum -c ../expected.sha256 && sha256sum -c *.sha256)
-          jq -e --arg sha "$SOURCE" '.source_commit == $sha and .app == "passwords_otp" and .version == "1.2.0"' verified/BUILD.json
-          gh api "$repo/git/matching-refs/tags/v1.2.0" | jq -e 'all(.[]; .ref != "refs/tags/v1.2.0")'
-          gh api "$repo/releases?per_page=100" | jq -e 'all(.[]; .tag_name != "v1.2.0")'
-          cat > notes.md <<'NOTES'
-          ## Changes since 1.1.4
-
-          - **Codes start masked.** Click the dots to copy directly, or reveal one code at a time. A code is hidden again on focus loss, rollover or revalidation.
-          - **Lock vault** clears codes, local keys and unsaved form data in this tab. Nextcloud stays signed in. If a save was in progress, check Passwords before retrying.
-          - **Shared accounts refresh** every minute while the vault is visible, on return after at least 30 seconds in the background and on demand. Copying pauses during verification. If access cannot be verified, the vault locks. Revocation depends on when Passwords stops returning the entry. Replace a previously disclosed secret at the service if needed.
-          - **Short keys** of 80–127 bits now require confirmation when creating an entry. At 128–159 bits the form recommends 160 bits. Shorter than 80 bits remains blocked for new entries. Existing supported entries remain readable.
-          - Updated dependencies and build tools, improved dialog focus handling and Firefox icon rendering, and added a weekly dependency audit.
-
-          ## Compatibility and upgrade
-
-          Nextcloud 35, PHP 8.3–8.5 and a compatible stable Passwords build in the 2026.11.20–2026.11.29 range. Installer tools require Passwords 2026.11.20. No OTP schema or record conversion is introduced. Preserve your backup and activation scope. The AIO installation script supports first installs only.
-
-          ## Verification and known limitations
-
-          - [Final build and verification](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49885430111) passed 266 JavaScript tests, 20 pinned-client tests, 105 Python tests, 87 PHP security assertions and 20 dependency assertions. The npm audit reported no known vulnerabilities. The compiled application passed 53 synthetic browser cases each in Chromium and Firefox.
-          - The operator reported successful live checks of visible-tab revocation, manual locking, short-key confirmation and masked copying on the preceding development checkout. Real background-tab and focus cases remain partially verified. No packaged production upgrade is claimed.
-          - **Known limitation.** Some lab runs locked the vault shortly after login when the session could not be verified. The cause is unresolved. Reload and authenticate as prompted if this occurs. [Verification scope and finding F](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/8201bcbc82218203b9221ccfdb181f973dd03f0a/docs/RELEASE_1.2.0.md#verification-scope).
-
-          ## Downloads
-
-          Source commit `8201bcbc82218203b9221ccfdb181f973dd03f0a`. Use the compiled **passwords_otp-1.2.0.tar.gz** for a manual deployment or the matching ZIP with the version-specific installer tools. Check the corresponding SHA-256 file and `BUILD.json`. GitHub source snapshots require a build.
-
-          The packages are unsigned for Nextcloud. [App Store signing](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14) and [Passwords WebUI token scope](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1) remain open. [User guide](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/8201bcbc82218203b9221ccfdb181f973dd03f0a/docs/USER_GUIDE.md).
-          NOTES
-          gh release create v1.2.0 --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE" --title "Passwords OTP Generator 1.2.0" --notes-file notes.md verified/*
-          gh api "$repo/releases?per_page=100" | jq -e --arg sha "$SOURCE" '
-            [.[] | select(.tag_name == "v1.2.0" and .target_commitish == $sha and .draft and (.prerelease | not))] |
-            select(length == 1) | .[0]' > draft.json
-          release=$(jq -er '.id' draft.json)
-          gh api "$repo/releases/$release" > assets.json
-          jq -e '(.assets | length) == 5' assets.json
-          while read -r hash name; do
-            jq -e --arg name "$name" --arg digest "sha256:$hash" '
-              any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' assets.json
-          done < expected.sha256
-          test "$(gh api "$repo/branches/main" --jq '.commit.sha')" = "$SOURCE"
-          gh api --method PATCH "$repo/releases/$release" -F draft=false -f make_latest=true --jq '.html_url'
-          test "$(gh api "$repo/commits/v1.2.0" --jq '.sha')" = "$SOURCE"
+          sha256sum -c expected.sha256
+          sha256sum -c passwords_otp-1.2.0.*.sha256
+          jq -e '.source_commit == "8201bcbc82218203b9221ccfdb181f973dd03f0a" and .version == "1.2.0"' BUILD.json
