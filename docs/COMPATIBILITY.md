@@ -4,6 +4,12 @@
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
 
+The [manual 1.1.4 → 1.2.0 production AIO upgrade](VALIDATION_1.2.0.md)
+passed on one installation with Nextcloud **35.0.3.2** and Passwords
+**2026.11.20**. This covered the TAR.GZ and all-user activation. AIO
+first-install tooling, restricted-group upgrades and production rollback
+require separate verification.
+
 Version 1.2.0 uses Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
 
 The request-time guard accepts matching stable Passwords **2026.11.20–2026.11.29**
@@ -11,7 +17,7 @@ manifests when the required private methods are available. Passwords is still
 required for every new OTP vault session. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
 for historical and current behavior. Both Node.js 22.12+ within 22.x and 24.x
 can build the packages. The install tools still require the exact
-reviewed Passwords build **2026.11.20**. See [development verification](DEVELOPMENT.md#verification-on-2026-11-20).
+reviewed Passwords build **2026.11.20**. See [release verification](RELEASE_1.2.0.md#verification-scope).
 
 ## Previous published version 1.1.4
 
@@ -27,7 +33,7 @@ PostgreSQL, Redis locking and Passwords **2026.11.20**.
 
 Version 1.1.2 enforces the Passwords dependency and adds an installable TAR alongside the installer ZIP. The [1.1.2 verification record](VALIDATION_1.1.2.md) records the evidence for that version. The [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) documents installation registration, activation, automatic disabling and the limits of event/cron timing. Historical 1.0.0 and 1.1.0 results are not new lifecycle acceptance.
 
-| Component | Current target or declaration | Evidence boundary |
+| Component | 1.1.3 target or declaration | Evidence boundary |
 | --- | --- | --- |
 | Nextcloud | Major 35, as restricted by app metadata | Nextcloud 35.0.2 upgrade evidence includes MariaDB, SQLite and PostgreSQL. A 35.0.3 fresh install passed on PostgreSQL/Redis. |
 | Nextcloud Passwords | **Exactly 2026.11.20**, installed and enabled; installed and on-disk versions must agree | Other versions fail closed until reviewed; internal PHP interfaces remain unsupported upstream coupling |

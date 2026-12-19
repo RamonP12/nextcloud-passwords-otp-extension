@@ -26,6 +26,8 @@ In **1.2.0**, codes start masked. Click the dots to copy the real code without d
 
 Copying and revealing are temporarily unavailable during verification and in the final 2.5 seconds of a code period. After verification, use a fresh click or keypress. A failed clipboard request is reported. Leading zeroes are preserved.
 
+The example below shows the earlier 1.1.3 interface. In 1.2.0 you see dots in place of the digits until you choose **Show**.
+
 ![Version 1.1.3 showing a clickable code and the separate copy button in a synthetic Nextcloud fixture](images/vue-1.1.3-light.png)
 
 Codes change according to each account's configured period. Incorrect device time can prevent verification. HOTP and invalid or unsupported configurations do not produce TOTP codes; the interface explains omitted records when applicable.
@@ -86,5 +88,7 @@ occurred during a save, check Passwords for the entry before trying again.
 The app checks login validity before new mandatory time windows and when returning to the page. Leaving or hiding the page clears displayed codes and secret inputs; focus restoration requires appropriate verification before codes are shown again. Navigating away and returning through browser history can require a reload and fresh vault authentication.
 
 Keyboard focus follows the active form/dialog and returns to the opener when an idle create dialog closes. Errors distinguish authentication, validation, rate-limit and clipboard problems. If Nextcloud or the Passwords API session expires, reload or sign in as prompted. Signing out cannot revoke a code that has already been copied.
+
+If the vault locks shortly after login, reload and authenticate as prompted. The app can also show the session error when it cannot complete a check. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope) if this recurs.
 
 Use a trusted browser. Browser extensions and clipboard history can retain sensitive data. Never place a real OTP setup secret, master passphrase, token or cookie in a bug report. See [Security review](SECURITY_REVIEW.md) for the unchanged architecture and threat boundaries.

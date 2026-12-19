@@ -38,21 +38,22 @@ The [localized interface](docs/LOCALIZATION.md) selects German or English from t
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
 | Passwords integration | 1.1.4 and 1.2.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
-| Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). Packaged upgrade and production acceptance remain open. |
+| Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). The [1.1.4 → 1.2.0 upgrade](docs/VALIDATION_1.2.0.md) passed on one production AIO installation with Nextcloud 35.0.3.2 and Passwords 2026.11.20. |
 | Version 1.1.4 | [Localhost acceptance and automated checks](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the [production AIO upgrade](docs/VALIDATION_1.1.4.md#maintainer-confirmed-production-aio-upgrade-2026-11-20) passed. |
 | Version 1.1.3 | [Published release and verification on MariaDB, SQLite and PostgreSQL with Redis](docs/VALIDATION_1.1.3.md) |
 | Version 1.1.2 | [Maintainer-confirmed localhost upgrade and normal dependency lifecycle](docs/LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) passed on one Nextcloud/MariaDB fixture; fresh install/removal, group separation and production AIO remain untested |
 | Vue localhost acceptance | Maintainer confirmed all five manual checks on candidate 1.1.0: independent TOTP reference, clipboard, search, persistence and logout invalidation |
 | Published v1.0.0 | Exact ZIP passed the recorded 2026-11-11 localhost/Nextcloud/MariaDB acceptance: 10/10 blocks, 49/49 checks |
-| Production AIO/PostgreSQL | [Manual 1.1.3 → 1.1.4 upgrade](docs/VALIDATION_1.1.4.md) on Nextcloud 35.0.3 with Redis locking. Full-stack AIO first-install tooling and production rollback verification are open. |
+| AIO limits | Full-stack verification of the ZIP first-install tool and production rollback remain open. |
 
 The earlier v1.0.0 results are historical evidence, not test results for the Vue migration. See [compatibility](docs/COMPATIBILITY.md), [v1.0.0 local acceptance](docs/LOCAL_ACCEPTANCE_v1.0.0_2026-11-11.md), [historical validation](docs/VALIDATION.md) and the [v1.0.0 release integrity/mutability record](docs/RELEASE_INTEGRITY_v1.0.0.md).
 
 ## Installation
 
-Start with [Installation](docs/INSTALLATION.md) and [AIO installation and rollback](docs/AIO_MANUAL_INSTALL.md). **Always use the installer scripts from the same source version as the archive.** Use the [`v1.2.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0) for the published 1.2.0 package. Download the `v1.0.0` tagged scripts when working with the historical 1.0.0 archive.
+Start with [package selection and checksums](docs/INSTALLATION.md). The dependency migration checks prerequisites and adds no OTP data tables.
 
-The AIO tool supports **first-time installation only** and refuses an existing `passwords_otp` deployment, including older internal versions such as 0.7.3. The dependency migration checks prerequisites and adds no OTP data tables. For an existing 1.1.3 deployment, see the [verified AIO app-only upgrade](docs/VALIDATION_1.1.4.md#app-only-upgrade-procedure). [The 1.1.3 verification record](docs/VALIDATION_1.1.3.md) and [1.1.2 acceptance record](docs/LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) cover earlier versions.
+- **Upgrading OTP 1.1.4 on AIO** — use the compiled TAR.GZ and the [manual upgrade procedure](docs/VALIDATION_1.2.0.md#app-only-upgrade-procedure). The [previous procedure](docs/VALIDATION_1.1.4.md#app-only-upgrade-procedure) covers 1.1.3 → 1.1.4.
+- **First installation on an AIO test instance** — use the ZIP and [`v1.2.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0) together. The [AIO first-install tool](docs/AIO_MANUAL_INSTALL.md) refuses existing OTP installations.
 
 The Nextcloud server needs the compiled application assets and PHP files; **Node.js and npm are build-time tools**, not production server requirements.
 

@@ -4,7 +4,7 @@
 
 | Version | Status |
 | --- | --- |
-| 1.2.0 | Current GitHub release. Unsigned TAR and ZIP. See the [test scope and limitations](../docs/RELEASE_1.2.0.md). |
+| 1.2.0 | Current GitHub release. Unsigned TAR and ZIP. [One production AIO upgrade](../docs/VALIDATION_1.2.0.md) passed using the TAR.GZ. |
 | 1.1.4 | Previous GitHub release with localhost and single-installation AIO acceptance. [Version-specific verification](../docs/VALIDATION_1.1.4.md) |
 | 1.1.3 | Historical GitHub release. Unsigned TAR/ZIP, verified localhost upgrade and OTP functions. See the [verification record](../docs/VALIDATION_1.1.3.md) for the acceptance limits. |
 | 1.1.2 | Historical Vue release with documented Passwords prerequisite and localhost lifecycle checks |
@@ -29,6 +29,6 @@ The Vue migration preserves this limitation and does not create a server-enforce
 
 The app also depends on internal Passwords integration interfaces and cannot guarantee immediate remote token revocation when a browser tab closes. Since 1.1.4, the app validates Passwords on OTP requests and preserves the configured activation scope when Passwords is unavailable. The integration still uses private Passwords interfaces. The [dependency lifecycle](../docs/DEPENDENCY_LIFECYCLE.md) distinguishes global dependency loss from per-user group denial and documents fallback detection timing. See the [technical security review](../docs/SECURITY_REVIEW.md).
 
-Current distribution remains unsigned and version-specific. The first-install AIO tool does not upgrade existing OTP installations, and the prepared App Store signing workflow is not a release approval. The release notes and linked verification records describe the local checks. [Development](../docs/DEVELOPMENT.md#github-actions) documents the enabled CI workflow.
+Current distribution remains unsigned and version-specific. The first-install AIO tool does not upgrade existing OTP installations, and the prepared App Store signing workflow is not a release approval. The release notes and linked verification records distinguish automated checks, lab tests and production observations. [Development](../docs/DEVELOPMENT.md#github-actions) documents the enabled CI workflow.
 
 The maintainer will assess and coordinate reports where possible. There is no guaranteed response time, security certification, or general production approval.
