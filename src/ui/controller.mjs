@@ -1,13 +1,14 @@
 import {OtpVaultSession, SessionFault} from '../ap1/session.mjs';
 import {loadBootstrap} from '../ap1/bootstrap.mjs';
 import {boundedRequest} from '../ap1/network.mjs';
-import {makeSessionCheck} from '../ap9/session-check.mjs';
+import {makeSessionCheck, SessionCheckFailure} from '../ap9/session-check.mjs';
 import {TotpPresenter} from '../ap3/ui.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from './messages.mjs';
 import {englishText} from '../l10n/translator.mjs';
 
 const LIST_LIFETIME_MS = 60_000;
 const BACKGROUND_LIMIT_MS = 30_000;
+const checkStages = new Set(['start', 'unlock', 'refresh', 'auto-refresh', 'open', 'save', 'focus', 'return', 'codes']);
 
 /** Application lifecycle, independent of Vue. Only public display state leaves
  * this closure. Never put the session, client, keys or credential objects in a
@@ -21,7 +22,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     let session = null, presenter = null, started = false, ended = false, pageHidden = false;
     const bootstrapAbort = new AbortController();
     let state = {mode: 'loading', status: t('checking-session'), statusType: 'info',
-        snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
+        diagnostic: '', snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
         canReload: false, refreshing: false, unlockBusy: false, unlockError: '', createOpening: false,
         createOpen: false, createBusy: false, createError: '', createBlocked: false};
     let checkNextcloud = async () => false;
@@ -58,7 +59,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         catch (_) { session?.dispose(); }
     }
 
-    function lockUi(message, statusType = 'error') {
+    function lockUi(message, statusType = 'error', diagnostic = '') {
         // Direct clearing is necessary before a queued Vue render or a BFCache
         // snapshot. Vue state is cleared too; the DOM is never a source of truth.
         try { clear({inputs: true, codes: true, lock: true}); }
@@ -66,10 +67,10 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             update({mode: 'locked', snapshot: null, otp: {state: 'locked', rows: [], notice: ''},
                 query: '', feedback: '', refreshing: false, createOpen: false, createBusy: false, createOpening: false,
                 unlockBusy: false, unlockError: '', createError: '', canReload: true,
-                status: message, statusType});
+                status: message, statusType, diagnostic});
         }
     }
-    function fail(message, close = false, statusType = 'error') {
+    function fail(message, close = false, statusType = 'error', diagnostic = '') {
         // The first terminal cause wins. A late async rejection must not replace
         // an uncertainty/rate-limit warning or revive a BFCache-restored page.
         if (ended) return;
@@ -79,7 +80,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         try { if (close) closeSession(); else session?.dispose(); }
         finally {
             try { presenter?.dispose(); }
-            finally { lockUi(message, statusType); }
+            finally { lockUi(message, statusType, diagnostic); }
         }
     }
     function lock() {
@@ -89,12 +90,28 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         else fail(t('vault-locked'), true, 'info');
         focus('reload');
     }
-    async function requireSession() {
-        if (!active() || await verifySession() !== true) {
+    function failCheck(error, stage, uncertain = false) {
+        // Construct only a selectable, local support string. No upstream text,
+        // account, URL, session identifier or error object enters display state.
+        const phase = checkStages.has(stage) ? stage : 'check';
+        const diagnostic = ['session-status', phase, error.reason,
+            error.status && 'HTTP ' + error.status].filter(Boolean).join(' / ');
+        const message = t('check-failure.' + error.reason);
+        if (uncertain) update({createBlocked: true});
+        fail(uncertain ? createErrorMessage('create-uncertain', t) + ' ' + message : message,
+            false, 'error', diagnostic);
+    }
+    async function requireSession(stage) {
+        let valid;
+        try { valid = await verifySession(); }
+        catch (error) {
+            if (error instanceof SessionCheckFailure) failCheck(error, stage);
+            throw error;
+        }
+        if (!active() || valid !== true) {
             try { session?.dispose(); }
             finally { throw new SessionFault('auth-required'); }
         }
-        if (!active()) throw new SessionFault('disposed');
     }
     function showResult(snapshot) {
         if (!checkIdle()) return;
@@ -134,7 +151,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         try {
             update({refreshing: true, feedback: ''});
             presenter.invalidateCodes();
-            await requireSession();
+            await requireSession(manual ? 'refresh' : 'auto-refresh');
             if (doc.hidden) {
                 refreshOnReturn = true;
                 update({refreshing: false});
@@ -142,7 +159,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             }
             refreshOnReturn = false;
             const snapshot = await session.refreshAccounts();
-            await requireSession();
+            await requireSession(manual ? 'refresh' : 'auto-refresh');
             // Do not retry an already stale reply in a loop.
             if (!freshList()) {
                 fail(t('refresh-failed'), true);
@@ -196,18 +213,21 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                     update({otp});
                 },
                 notify: feedback => { if (checkIdle()) update({feedback}); },
-                fatal: message => fail(message)});
+                fatal: (message, error, stage) => {
+                    if (error instanceof SessionCheckFailure) failCheck(error, stage);
+                    else fail(message);
+                }});
             await boundedRequest({}, () => sodiumReady(), {timeoutMs: 15000, signal: bootstrapAbort.signal});
-            await requireSession();
+            await requireSession('start');
             const validated = await bootstrap(config, pageUrl, doc, fetcher, bootstrapAbort.signal);
             try {
                 if (!active()) throw new SessionFault('disposed');
                 session = createSession(createClient(validated));
             } finally { validated.token = ''; validated.user = ''; }
             presenter.setSession(session);
-            await requireSession();
+            await requireSession('start');
             const result = await session.begin();
-            await requireSession();
+            await requireSession('start');
             showResult(result);
         } catch (error) {
             if (!ended && !pageHidden) fail(messageFor(error?.code, t));
@@ -227,9 +247,9 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             clear({inputs: true});
             update({unlockBusy: true, unlockError: '', statusType: 'info',
                 status: t('vault-opening')});
-            await requireSession();
+            await requireSession('unlock');
             const updated = await session.unlock(credentials);
-            await requireSession();
+            await requireSession('unlock');
             showResult(updated);
         } catch (error) {
             if (ended || pageHidden) return;
@@ -249,9 +269,9 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         presenter.conceal();
         update({createOpening: true});
         try {
-            await requireSession();
+            await requireSession('open');
             await session.assertCreateAccess();
-            await requireSession();
+            await requireSession('open');
             if (!ready() || state.createBlocked) return;
             update({createOpen: true, createError: ''});
             focus('label');
@@ -271,21 +291,34 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             return;
         }
         const requestValues = {label: values.label, username: values.username,
-            password: values.password, secret: values.secret, shortSecretConfirmed: values.shortSecretConfirmed === true};
+            password: values.password, secret: values.secret, shortSecretConfirmed: values.shortSecretConfirmed === true,
+            profile: values.profile, importConfirmed: values.importConfirmed === true};
         values.password = ''; values.secret = '';
+        // The domain owns the POST boundary. Keep this failure local to the
+        // current save until we know whether the write may have committed.
+        let checkFailure;
+        const verifySave = async () => {
+            try { return await verifySession(); }
+            catch (error) {
+                if (error instanceof SessionCheckFailure) checkFailure = error;
+                return false;
+            }
+        };
         try {
             clear({inputs: true});
             update({createBusy: true, createError: ''});
             // The verified create readback replaces the same account/key map.
             presenter.invalidateCodes();
-            const created = await session.createNewOtp(requestValues, {verifySession});
+            const created = await session.createNewOtp(requestValues, {verifySession: verifySave});
             if (!ready()) return;
             update({createOpen: false, createBusy: false});
             showResult(created.snapshot);
             update({status: t('entry-created'), statusType: 'success'});
             focus('create');
-        } catch (error) { createFailure(error); }
-        finally {
+        } catch (error) {
+            if (checkFailure && !ended) failCheck(checkFailure, 'save', error?.code === 'create-uncertain');
+            else createFailure(error);
+        } finally {
             requestValues.password = ''; requestValues.secret = '';
             values.password = ''; values.secret = '';
             clear({inputs: true});
@@ -326,7 +359,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         conceal: () => presenter?.conceal(),
         toggleCode: id => { if (ready() && !state.createOpen && !state.createOpening) presenter.toggleCode(id); },
         refresh: () => refreshAccounts(true),
-        copy: id => { if (ready()) presenter.copy(id); },
+        copy: id => { if (ready() && !state.createOpen && !state.createOpening) presenter.copy(id); },
         visibilityChanged: () => {
             if (!checkIdle()) return;
             if (doc.hidden) {

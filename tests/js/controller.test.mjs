@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createOtpController} from '../../src/ui/controller.mjs';
 import {clearSensitiveDom} from '../../src/ui/dom-safety.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from '../../src/ui/messages.mjs';
+import {SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {SessionFault} from '../../src/ap1/session.mjs';
 import {deferred, settle} from './helpers.mjs';
 
@@ -884,4 +885,46 @@ test('Idle lock while saving preserves the uncertain-write warning and rejects a
     assert.equal(f.state().status, german('inactive-create'));
     assert.equal(f.state().createOpen, false);
     assert.equal(f.count('close'), 1);
+});
+
+test('Failed Nextcloud checks lock with a specific public cause at each controller stage', async () => {
+    for (const [stage, step, reason, status] of [
+        ['start', 1, 'network', null], ['unlock', 5, 'timeout', null], ['open', 4, 'identity', 200],
+        ['refresh', 5, 'server', 503], ['auto-refresh', 4, 'response', 200],
+    ]) {
+        let now = 1000;
+        const f = fixture({initial: stage === 'unlock' ? 'needs-auth' : 'ready', now: () => now,
+            verify: count => {
+                if (count === step) throw new SessionCheckFailure(reason, status);
+                return true;
+            }});
+        await f.controller.start();
+        if (stage === 'unlock') await f.controller.unlock(auth());
+        if (stage === 'open') await f.controller.openCreate();
+        if (stage === 'refresh') await f.controller.refresh();
+        if (stage === 'auto-refresh') {
+            now += 60_000;
+            f.presenterOptions().ensureAccounts();
+            await settle();
+        }
+        assert.equal(f.state().mode, 'locked');
+        assert.equal(f.state().status, german('check-failure.' + reason));
+        assert.equal(f.state().diagnostic, 'session-status / ' + stage + ' / ' + reason + (status ? ' / HTTP ' + status : ''));
+        assert.equal(f.count('verify'), step);
+        assert.equal(f.state().snapshot, null);
+        assert.deepEqual(f.state().otp, emptyOtp());
+        f.controller.pageHide();
+        assert.equal(f.state().diagnostic, '');
+    }
+});
+
+test('Diagnostic fields cannot include exception text, arbitrary stages, status strings or credentials', async () => {
+    const f = fixture();
+    await f.ready();
+    const error = new SessionCheckFailure('PRIVATE-REASON', 'PRIVATE-STATUS');
+    f.presenterOptions().fatal('PRIVATE-MESSAGE', error, 'PRIVATE-STAGE');
+    assert.equal(f.state().diagnostic, 'session-status / check / response');
+    assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE|synthetic|fixture|[a-f0-9]{64}/i);
+    f.presenterOptions().fatal('late', new SessionCheckFailure('identity', 200), 'focus');
+    assert.equal(f.state().diagnostic, 'session-status / check / response');
 });

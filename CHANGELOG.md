@@ -2,6 +2,11 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
+## [Unreleased]
+
+- [Review and import a TOTP setup link](docs/USER_GUIDE.md#import-a-totp-link) locally in the new-entry dialog. Preserve the issuer, account, secret, algorithm, digits and period through encryption and readback. Require explicit review and keep the existing short-key warning.
+- [Explain a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) in German or English. Show a local support line with the check stage, reason and available HTTP status. Preserve the lock and uncertain-save warning.
+
 ## [1.2.0] – Vault locking, masked codes and sharing updates (2026-12-16)
 
 [Release notes and verification scope](docs/RELEASE_1.2.0.md)

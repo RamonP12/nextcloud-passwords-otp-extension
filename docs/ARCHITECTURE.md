@@ -52,6 +52,12 @@ Form components necessarily hold short-lived input values. Passwords, master pas
 
 Vue batches DOM updates. `clearSensitiveDom()` therefore synchronously erases displayed codes and secret inputs and hides protected app content on revocation/navigation. Its selectors are restricted to this app and its explicit dialog portal. State-driven Vue rendering performs normal teardown; the helper does not remove Vue-managed nodes. A render-revision signal repairs the view if the next authorized code happens to equal the cleared value.
 
+## Development changes
+
+- `src/ap12/otpauth.mjs` decodes a single TOTP provisioning link locally. It separates the canonical key from the frozen review profile. The form discards the URI on review and passes only the key, selected metadata, service password and confirmations to the create path. The domain revalidates the settings, takes a snapshot before awaiting authorization and checks the readback against the reviewed fields. No new API route or permission is required.
+- `src/ap9/session-check.mjs` returns true only for a matching authenticated session. It classifies a failed proof with a fixed reason and an optional numeric HTTP status. The presenter discards obsolete results before reporting a failure. The controller adds an allowlisted stage and shows the resulting line only on the locked page. It retains no raw response, fingerprint, URL, account, token or exception in the diagnostic. The five-second deadline includes reading the response body. There is no automatic retry.
+- The create path records a failed session check only for the current attempt. It waits for the domain to determine whether the POST may have reached Passwords before presenting a failure. An ambiguous write retains the warning and blocks a second submission.
+
 ## Preserved OTP and session invariants
 
 - One presenter owns the clock/cache for the authorized snapshot; row components do not independently perform authorization requests.

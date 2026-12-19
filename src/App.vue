@@ -84,6 +84,11 @@ const reload = () => window.location.reload();
                     :aria-live="state.statusType === 'error' ? 'assertive' : 'polite'">
                     <NcNoteCard :type="state.statusType">{{ state.status }}</NcNoteCard>
                 </div>
+                <details v-if="state.diagnostic" id="passwords-otp-diagnostic">
+                    <summary>{{ t('check-details') }}</summary>
+                    <code>{{ state.diagnostic }}</code>
+                    <p class="passwords-otp-secondary">{{ t('check-details-help') }}</p>
+                </details>
                 <VaultUnlock v-if="state.mode === 'needs-auth'" ref="unlockForm"
                     :t="t" :snapshot="state.snapshot" :busy="state.unlockBusy" :error="state.unlockError"
                     @unlock="controller.unlock" />

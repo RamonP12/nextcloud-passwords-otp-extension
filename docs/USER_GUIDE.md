@@ -50,7 +50,7 @@ Removing a share cannot invalidate a setup secret someone already copied. If the
 
 Choose **Neues OTP Passwort hinzufügen**. The app checks access before opening the dialog. Supply a title, the service account's password and its **Base32 TOTP setup secret**. A username is optional. This password is not the Nextcloud master passphrase.
 
-Creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. Use the exact setup key supplied by the service. Ask the service for a longer key if possible. Adding characters yourself changes the codes.
+Manual creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. Use the exact setup key supplied by the service. Ask the service for a longer key if possible. Adding characters yourself changes the codes.
 
 **1.2.0** checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
 
@@ -66,6 +66,17 @@ Choose **OTP speichern** to confirm. Pressing Enter in an input field does not c
 Switching tabs clears the password and OTP secret in the open dialog. The title and username stay filled. The app shows a message so you know to re-enter the cleared fields.
 
 If the interface reports an uncertain save result, verify the original Passwords records before attempting another create operation. The app blocks a blind retry because the first request might already have been stored.
+
+### Import a TOTP link
+
+**Development build only.** A setup link contains the key that generates your codes. Use a link from the service you are setting up. Keep it out of support requests and screenshots.
+
+1. In the new-entry dialog, choose **TOTP-Link importieren** (**Import TOTP link**). Switching input methods clears any password and secret already entered.
+2. Paste a single `otpauth://totp/` link and select **Link prüfen** (**Review link**). The app parses the link locally and clears the input. This step sends no import data and creates no entry.
+3. Check the issuer, account, TOTP algorithm, digits, period and key length against the service. The key stays hidden. The issuer becomes the entry title, or the account name if the issuer is missing. The account name becomes the username.
+4. Confirm the settings, acknowledge a short key separately if prompted, enter the service password and choose **Save OTP**. The usual Passwords settings govern storage and encryption. A tab switch clears the link, preview, confirmations and password. Paste the link again to restart.
+
+The importer supports the [Key URI format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format) for TOTP with SHA-1, SHA-256 or SHA-512 and six or eight digits. Omitted settings default to SHA-1, six digits and 30 seconds. Periods must be whole seconds from 3 to 2,147,483,647 because the last 2.5 seconds are reserved for expiry protection. The app rejects conflicting issuers, duplicate or unknown parameters, invalid keys, HOTP and multi-account exports. It does not scan QR codes.
 
 ## Session and keyboard behavior
 
@@ -89,6 +100,19 @@ The app checks login validity before new mandatory time windows and when returni
 
 Keyboard focus follows the active form/dialog and returns to the opener when an idle create dialog closes. Errors distinguish authentication, validation, rate-limit and clipboard problems. If Nextcloud or the Passwords API session expires, reload or sign in as prompted. Signing out cannot revoke a code that has already been copied.
 
-If the vault locks shortly after login, reload and authenticate as prompted. The app can also show the session error when it cannot complete a check. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope) if this recurs.
+### Understand a session check failure
+
+In **1.2.0**, an incomplete check can produce the same message as a rejected login. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope).
+
+The **development build** distinguishes the following cases. The vault locks whenever the app cannot verify the current Nextcloud session. A connection problem alone does not prove that you signed out.
+
+| Check result | What to do |
+| --- | --- |
+| Login no longer confirmed or session changed | Check the signed-in account and sign in again if needed. |
+| Connection failure or five-second timeout | Check connectivity and reload when Nextcloud responds. |
+| Server error or request limit | Wait before reloading. |
+| Access denied or unexpected response | Reload. If the issue persists, contact the administrator. |
+
+Expand **Technische Details zur Sitzungsprüfung** (**Session check details**) to select the support line. For example, `session-status / focus / server / HTTP 503` means the server returned 503 when the window regained focus. Only the check stage, reason and available HTTP status appear there. The app neither stores nor sends this line. It disappears on navigation or reload. If a save might already have reached Passwords, check for the entry before attempting another save.
 
 Use a trusted browser. Browser extensions and clipboard history can retain sensitive data. Never place a real OTP setup secret, master passphrase, token or cookie in a bug report. See [Security review](SECURITY_REVIEW.md) for the unchanged architecture and threat boundaries.

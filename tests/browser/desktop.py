@@ -567,6 +567,8 @@ def main():
         finally:
             f.close()
         passed('vault-idle-timer-trusted-activity-clears-dialog-and-codes')
+        from import_and_diagnostics import run_cases as run_import_cases
+        run_import_cases(browser, passed)
         from localization import run_cases as run_localization_cases
         run_localization_cases(browser, passed)
         from lifecycle import run_cases

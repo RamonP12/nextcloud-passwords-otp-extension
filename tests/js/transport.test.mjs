@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {boundedRequest,abortClientRequests,validateApiTarget} from '../../src/ap1/network.mjs';
 import {assertOtpApiOperation,withOneCreatePermit} from '../../src/ap12/api-policy.mjs';
 import {loadBootstrap,validateBootstrapUrl,csrfRequestToken} from '../../src/ap1/bootstrap.mjs';
-import {makeSessionCheck} from '../../src/ap9/session-check.mjs';
+import {makeSessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {deriveServerRoot} from '../../src/ap1/session.mjs';
 import {deferred,tick} from './helpers.mjs';
 const page='https://cloud.local/nc/apps/passwords_otp/', root='https://cloud.local/nc/index.php/apps/passwords/api/';
@@ -65,12 +65,36 @@ test('Bootstrap rejects initial-state credentials and bad CSRF before network',a
  let requests=0;await assert.rejects(loadBootstrap({...initial,token:'PRIVATE'},page,doc,()=>requests++));assert.equal(requests,0);
  assert.throws(()=>csrfRequestToken({head:{getAttribute:()=>''}}));assert.throws(()=>validateBootstrapUrl('https://other.invalid/bootstrap',page));
 });
-for(const data of [{authenticated:false},{authenticated:true,sessionFingerprint:'b'.repeat(64)},null])test('Session check rejects wrong authentication/fingerprint '+JSON.stringify(data),async()=>{
- const check=makeSessionCheck(initial,page,async()=>new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}}));assert.equal(await check(),false);
+test('Session check distinguishes login rejection, identity, HTTP failures and unexpected replies', async () => {
+ const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers:{'content-type':'application/json'}});
+ for (const [response, reason] of [
+  [json({authenticated:false}), 'unauthenticated'], [json({authenticated:false},403), 'unauthenticated'],
+  [json({authenticated:true,sessionFingerprint:'b'.repeat(64)}), 'identity'],
+  [json({authenticated:true,sessionFingerprint:'PRIVATE'}), 'response'], [json(null), 'response'],
+  [new Response('<html>Login</html>'), 'response'],
+  [new Response('PRIVATE', {headers:{'content-type':'application/json'}}), 'response'],
+  [json({},401), 'unauthenticated'], [json({},403), 'denied'], [json({},429), 'limited'], [json({},503), 'server'],
+  [json({authenticated:true,sessionFingerprint:initial.sessionFingerprint},403), 'denied'],
+ ]) {
+  const check = makeSessionCheck(initial,page,async () => response);
+  await assert.rejects(check(), error => {
+   assert.ok(error instanceof SessionCheckFailure);
+   assert.deepEqual({...error}, {reason, status:response.status});
+   assert.doesNotMatch(JSON.stringify(error), /PRIVATE|[ab]{64}|cloud.local/);
+   return true;
+  });
+ }
 });
-test('Session check rejects login HTML, exceptions and non-OK response',async()=>{
- for(const requester of [async()=>new Response('<html>Login</html>',{headers:{'content-type':'text/html'}}),async()=>{throw Error('PRIVATE');},async()=>new Response('{}',{status:403})]) {
-  assert.equal(await makeSessionCheck(initial,page,requester)(),false);
+test('Connection and body deadline failures are distinct and never retried or logged as login expiry', async () => {
+ for (const [request,reason] of [
+  [async () => {throw Error('PRIVATE');},'network'],
+  [async () => new Promise(() => {}),'timeout'],
+  [async () => new Response(new ReadableStream({}), {headers:{'content-type':'application/json'}}),'timeout']
+ ]) {
+  let calls=0;
+  const check = makeSessionCheck(initial,page,() => {calls++;return request();},{timeoutMs:15});
+  await assert.rejects(check(), {reason,status:null,message:'session-check-failed'});
+  assert.equal(calls,1);
  }
 });
 test('Session fingerprint is immutable per checker, even if original config is mutated',async()=>{

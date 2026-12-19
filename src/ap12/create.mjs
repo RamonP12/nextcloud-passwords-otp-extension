@@ -1,3 +1,4 @@
+import {validImportProfile} from './otpauth.mjs';
 import {normalizeBase32Secret, parseOtpCustomFields} from '../ap2/parser.mjs';
 export class OtpCreateFault extends Error {
     constructor(code) { super(code); this.name = 'OtpCreateFault'; this.code = code; }
@@ -14,7 +15,13 @@ export function newSecretStrength(secret) {
     const canonical = normalizeNewSecret(secret);
     return canonical === null ? null : strength(canonical);
 }
-export function buildNewOtpValues({label, username = '', password, secret, shortSecretConfirmed} = {}) {
+export function buildNewOtpValues({label, username = '', password, secret, shortSecretConfirmed,
+    profile = null, importConfirmed} = {}) {
+    if (profile !== null) {
+        if (!validImportProfile(profile) || importConfirmed !== true) throw new OtpCreateFault('create-invalid-import');
+        label = profile.issuer ?? profile.accountName;
+        username = profile.accountName;
+    }
     if (!plainString(label) || !label.trim() || label.trim().length > 160) throw new OtpCreateFault('create-invalid-label');
     if (!plainString(username) || username.trim().length > 160) throw new OtpCreateFault('create-invalid-username');
     if (!plainString(password) || !password.trim() || password === '0' || password.length > 4096) {
@@ -26,8 +33,9 @@ export function buildNewOtpValues({label, username = '', password, secret, short
         throw new OtpCreateFault('create-confirm-short-secret');
     }
     const title = label.trim(), user = username.trim();
-    const otpConfiguration = {secret: canonical, type: 'totp', algorithm: 'sha1', digits: 6,
-        period: 30, issuer: title, accountName: user || null};
+    const otpConfiguration = {secret: canonical, type: 'totp', algorithm: profile?.algorithm ?? 'sha1',
+        digits: profile?.digits ?? 6, period: profile?.period ?? 30,
+        issuer: profile ? profile.issuer : title, accountName: profile ? profile.accountName : user || null};
     const customFields = JSON.stringify([{label: 'client.ios.otp', type: 'data', value: JSON.stringify(otpConfiguration)}]);
     if (parseOtpCustomFields(customFields).status !== 'valid') throw new OtpCreateFault('create-invalid-secret');
     return {label: title, username: user, password, url: '', notes: '', customFields,
