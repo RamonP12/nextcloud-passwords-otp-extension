@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {boundedRequest,abortClientRequests,validateApiTarget} from '../../src/ap1/network.mjs';
 import {assertOtpApiOperation,withOneCreatePermit} from '../../src/ap12/api-policy.mjs';
 import {loadBootstrap,validateBootstrapUrl,csrfRequestToken} from '../../src/ap1/bootstrap.mjs';
-import {makeSessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
+import {makeSessionCheck, mayRetrySessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {deriveServerRoot} from '../../src/ap1/session.mjs';
 import {deferred,tick} from './helpers.mjs';
 const page='https://cloud.local/nc/apps/passwords_otp/', root='https://cloud.local/nc/index.php/apps/passwords/api/';
@@ -82,6 +82,7 @@ test('Session check distinguishes login rejection, identity, HTTP failures and u
   const check = makeSessionCheck(initial,page,async () => response);
   await assert.rejects(check(), error => {
    assert.ok(error instanceof SessionCheckFailure);
+   assert.equal(mayRetrySessionCheck(error, 1), false);
    assert.deepEqual({...error}, {reason, status:response.status});
    const outcome = ['unauthenticated','identity'].includes(reason) ? 'invalid' : reason === 'denied' ? 'denied' : 'unverified';
    assert.equal(error.outcome, outcome);
@@ -90,16 +91,37 @@ test('Session check distinguishes login rejection, identity, HTTP failures and u
   });
  }
 });
-test('Connection and body deadline failures are distinct and never retried or logged as login expiry', async () => {
- for (const [request,reason] of [
-  [async () => {throw Error('PRIVATE');},'network'],
-  [async () => new Promise(() => {}),'timeout'],
-  [async () => new Response(new ReadableStream({}), {headers:{'content-type':'application/json'}}),'timeout']
+test('Only a failed fetch or an owned deadline on the first session GET can qualify for a retry', async () => {
+ for (const [request, reason, eligible, status = null] of [
+  [async () => {throw new TypeError('PRIVATE');}, 'network', true],
+  [async () => new Promise(() => {}), 'timeout', true],
+  [async () => new Response(new ReadableStream({}), {headers:{'content-type':'application/json'}}), 'timeout', true],
+  [async () => {throw new DOMException('PRIVATE', 'AbortError');}, 'network', false],
+  [async () => {throw Error('PRIVATE');}, 'network', false],
+  [async () => ({ok:true, status:200, headers:new Headers({'content-type':'application/json'}),
+   json:async () => {throw new TypeError('PRIVATE');}}), 'network', false, 200]
  ]) {
-  let calls=0;
-  const check = makeSessionCheck(initial,page,() => {calls++;return request();},{timeoutMs:15});
-  await assert.rejects(check(), {reason,status:null,outcome:'unverified',message:'session-check-failed'});
-  assert.equal(calls,1);
+  const calls = [];
+  const check = makeSessionCheck(initial,page,(url, options) => {
+   calls.push([url, options.method]);
+   return request();
+  },{timeoutMs:15});
+  await assert.rejects(check(), error => {
+   assert.ok(error instanceof SessionCheckFailure);
+   assert.deepEqual({...error}, {reason, status});
+   assert.equal(error.outcome, 'unverified');
+   assert.equal(error.message, 'session-check-failed');
+   assert.equal(mayRetrySessionCheck(error, 1), eligible);
+   for (const attempt of [0, 2, 3, '1', undefined]) assert.equal(mayRetrySessionCheck(error, attempt), false);
+   return true;
+  });
+  assert.deepEqual(calls, [[initial.sessionStatusUrl, 'GET']]);
+ }
+});
+test('A public failure reason alone never qualifies for a session retry', () => {
+ for (const error of [new SessionCheckFailure('network'), new SessionCheckFailure('timeout'),
+  new TypeError('network'), {reason:'timeout'}, null]) {
+  assert.equal(mayRetrySessionCheck(error, 1), false);
  }
 });
 test('Session fingerprint is immutable per checker, even if original config is mutated',async()=>{

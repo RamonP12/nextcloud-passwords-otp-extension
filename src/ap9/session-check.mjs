@@ -17,6 +17,15 @@ export class SessionCheckFailure extends Error {
     }
 }
 
+// A public diagnostic such as "network" also covers aborts and unexpected
+// exceptions. Only the session-status transport can mark a retry candidate.
+class RetryCandidate extends SessionCheckFailure {}
+
+/** First attempt is 1. The caller must also check the vault and page lifecycle. */
+export function mayRetrySessionCheck(error, attempt) {
+    return attempt === 1 && error instanceof RetryCandidate;
+}
+
 async function validateResponse(response, fingerprint) {
     const status = response?.status;
     if (status === 401) throw new SessionCheckFailure('unauthenticated', status);
@@ -60,15 +69,24 @@ export function makeSessionCheck(initial, pageUrl, requester = fetch, {timeoutMs
     return async () => {
         try {
             return await boundedRequest(requestOwner, async signal => {
-                const response = await requester(candidate.href, {method: 'GET', credentials: 'same-origin', mode: 'same-origin',
-                    redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-                    headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, signal});
+                let response;
+                try {
+                    response = await requester(candidate.href, {method: 'GET', credentials: 'same-origin', mode: 'same-origin',
+                        redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
+                        headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, signal});
+                } catch (error) {
+                    // Fetch reports transport failures as TypeError. A response
+                    // body error or an explicit cancellation is not eligible.
+                    if (!signal.aborted && error instanceof TypeError) throw new RetryCandidate('network');
+                    if (error instanceof SessionCheckFailure) throw error;
+                    throw new SessionCheckFailure('network');
+                }
                 return validateResponse(response, fingerprint);
             }, {timeoutMs});
         } catch (error) {
             if (error instanceof SessionCheckFailure) throw error;
-            throw new SessionCheckFailure(error instanceof NetworkFault && error.code === 'request-timeout'
-                ? 'timeout' : 'network');
+            if (error instanceof NetworkFault && error.code === 'request-timeout') throw new RetryCandidate('timeout');
+            throw new SessionCheckFailure('network');
         }
     };
 }
