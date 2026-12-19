@@ -104,14 +104,15 @@ Keyboard focus follows the active form/dialog and returns to the opener when an 
 
 In **1.2.0**, an incomplete check can produce the same message as a rejected login. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope).
 
-The **development build** distinguishes the following cases. The vault locks whenever the app cannot verify the current Nextcloud session. A connection problem alone does not prove that you signed out.
+The **development build** distinguishes the following cases. The vault locks whenever the app cannot verify the current Nextcloud session. A failed connection or an unavailable Passwords app leaves your Nextcloud login status unknown. There is no automatic retry.
 
 | Check result | What to do |
 | --- | --- |
 | Login no longer confirmed or session changed | Check the signed-in account and sign in again if needed. |
 | Connection failure or five-second timeout | Check connectivity and reload when Nextcloud responds. |
-| Server error or request limit | Wait before reloading. |
-| Access denied or unexpected response | Reload. If the issue persists, contact the administrator. |
+| Server error or request limit | Wait before reloading. If HTTP 503 persists, ask the administrator to check Passwords availability. |
+| Access denied | Check that your account still has access to Passwords. |
+| Unexpected response | Reload. If the issue persists, contact the administrator. |
 
 Expand **Technische Details zur Sitzungsprüfung** (**Session check details**) to select the support line. For example, `session-status / focus / server / HTTP 503` means the server returned 503 when the window regained focus. Only the check stage, reason and available HTTP status appear there. The app neither stores nor sends this line. It disappears on navigation or reload. If a save might already have reached Passwords, check for the entry before attempting another save.
 

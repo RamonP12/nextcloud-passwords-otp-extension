@@ -28,7 +28,18 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     let checkNextcloud = async () => false;
     let idlePolicy = null, idleTimer, lastActivity;
     let hiddenAt = null, refreshOnReturn = false;
-    const verifySession = async () => checkIdle() && await checkNextcloud() === true && checkIdle();
+    async function verifySession() {
+        if (!checkIdle()) return false;
+        try {
+            if (await checkNextcloud() !== true) throw new SessionCheckFailure('response');
+        } catch (error) {
+            // Only a typed decision can establish an invalid login. A bare
+            // false or an unrecognized exception is an inconclusive check.
+            if (error instanceof SessionCheckFailure) throw error;
+            throw new SessionCheckFailure('response');
+        }
+        return checkIdle();
+    }
     const update = patch => { state = {...state, ...patch}; publish(state); };
     const active = () => !ended && !pageHidden && !session?.disposed;
     const ready = activity => checkIdle(activity) && session?.state === 'ready';
@@ -139,10 +150,9 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     // Called synchronously on the presenter's clock, on resume, after signing
     // and before copying. A throttled timer must never grant extra copy time.
     function ensureAccounts() {
-        if (!ready() || doc.hidden || state.refreshing || state.createBusy) return false;
+        if (!ready() || doc.hidden || state.refreshing || state.createBusy || state.createOpening) return false;
         if (!refreshOnReturn && freshList()) return true;
-        if (state.createOpening) presenter.invalidateCodes();
-        else void refreshAccounts(false);
+        void refreshAccounts(false);
         return false;
     }
     async function refreshAccounts(manual) {
@@ -180,7 +190,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             if (error.code === 'create-uncertain') update({createBlocked: true});
             fail(createErrorMessage(error.code, t));
         } else if (session?.disposed || ['auth-required', 'auth-invalid', 'disposed'].includes(error?.code)) {
-            fail(t('session-invalid'));
+            fail(t('session-error.auth-required'));
         } else if (state.createOpen) {
             // Unknown exception details may contain upstream or input data.
             // Only our finite public error vocabulary may reach Vue state.
@@ -214,7 +224,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 },
                 notify: feedback => { if (checkIdle()) update({feedback}); },
                 fatal: (message, error, stage) => {
-                    if (error instanceof SessionCheckFailure) failCheck(error, stage);
+                    if (error instanceof SessionCheckFailure) failCheck(error, stage, state.createBusy);
                     else fail(message);
                 }});
             await boundedRequest({}, () => sodiumReady(), {timeoutMs: 15000, signal: bootstrapAbort.signal});
@@ -266,7 +276,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     }
     async function openCreate() {
         if (state.refreshing || state.createOpen || state.createBusy || state.createOpening || state.createBlocked || !ready('passwords')) return;
-        presenter.conceal();
+        presenter.clearCodes();
         update({createOpening: true});
         try {
             await requireSession('open');

@@ -46,9 +46,12 @@ final class PageController extends Controller {
         return $response;
     }
     private function currentSessionFingerprint(): string {
-        $uid = $this->authAdapter->currentValidUid();
+        $uid = $this->authAdapter->currentValidUid() ?? throw new \RuntimeException('No active session');
+        return $this->fingerprintFor($uid);
+    }
+    private function fingerprintFor(string $uid): string {
         $id = $this->nextcloudSession->getId();
-        if ($uid === null || $id === '') throw new \RuntimeException('No active session');
+        if (!is_string($id) || $id === '') throw new \RuntimeException('Session ID unavailable');
         return hash('sha256', $id . "\0" . $uid);
     }
     private function json(array $data, int $status = 200): JSONResponse {
@@ -64,9 +67,18 @@ final class PageController extends Controller {
     #[UseSession]
     public function sessionStatus(): JSONResponse {
         try {
-            if ($this->request->getServerProtocol() !== 'https') throw new \RuntimeException('HTTPS required');
-            return $this->json(['authenticated' => true, 'sessionFingerprint' => $this->currentSessionFingerprint()]);
-        } catch (Throwable) { return $this->json(['authenticated' => false], 403); }
+            if ($this->request->getServerProtocol() !== 'https') return $this->json(['status' => 'denied'], 403);
+            $access = $this->authAdapter->currentAccess();
+            // Only a missing login is evidence of an unauthenticated user.
+            // Never forward the adapter result or an exception to the browser.
+            return match ($access['status']) {
+                'ready' => $this->json(['authenticated' => true,
+                    'sessionFingerprint' => $this->fingerprintFor($access['uid'])]),
+                'unauthenticated' => $this->json(['authenticated' => false], 401),
+                'denied' => $this->json(['status' => 'denied'], 403),
+                default => $this->json(['status' => 'unavailable'], 503),
+            };
+        } catch (Throwable) { return $this->json(['status' => 'unavailable'], 503); }
     }
     /** No NoCSRFRequired/PublicPage attribute: Nextcloud login and CSRF middleware remain mandatory. */
     #[NoAdminRequired]

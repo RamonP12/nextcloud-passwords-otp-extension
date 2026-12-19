@@ -9,25 +9,35 @@ export class SessionCheckFailure extends Error {
         this.status = Number.isInteger(status) && status >= 100 && status <= 599 ? status : null;
         Object.freeze(this);
     }
+    // Keep policy independent of localized messages and HTTP transport details.
+    get outcome() {
+        if (this.reason === 'unauthenticated' || this.reason === 'identity') return 'invalid';
+        if (this.reason === 'denied') return 'denied';
+        return 'unverified';
+    }
 }
 
 async function validateResponse(response, fingerprint) {
     const status = response?.status;
     if (status === 401) throw new SessionCheckFailure('unauthenticated', status);
+    // Older servers returned a blanket 403 + authenticated:false even on
+    // dependency errors. A refusal alone cannot establish a logout.
+    if (status === 403) throw new SessionCheckFailure('denied', status);
     if (status === 429) throw new SessionCheckFailure('limited', status);
     if (status >= 500) throw new SessionCheckFailure('server', status);
-    const fallback = status === 403 ? 'denied' : 'response';
     const mime = response?.headers?.get('content-type')?.split(';')[0].trim().toLowerCase();
-    if ((status !== 200 && status !== 403) || mime !== 'application/json') {
-        throw new SessionCheckFailure(fallback, status);
+    if (status !== 200 || !response.ok || mime !== 'application/json') {
+        throw new SessionCheckFailure('response', status);
     }
     let data;
     try { data = await response.json(); }
-    catch (error) { throw new SessionCheckFailure(error instanceof TypeError ? 'network' : fallback, status); }
-    if (data?.authenticated === false) throw new SessionCheckFailure('unauthenticated', status);
-    if (!response.ok || status !== 200 || data?.authenticated !== true
+    catch (error) { throw new SessionCheckFailure(error instanceof TypeError ? 'network' : 'response', status); }
+    if (data?.authenticated === false && !Object.hasOwn(data, 'sessionFingerprint')) {
+        throw new SessionCheckFailure('unauthenticated', status);
+    }
+    if (data?.authenticated !== true
             || typeof data.sessionFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(data.sessionFingerprint)) {
-        throw new SessionCheckFailure(fallback, status);
+        throw new SessionCheckFailure('response', status);
     }
     if (data.sessionFingerprint !== fingerprint) throw new SessionCheckFailure('identity', status);
     return true;

@@ -106,3 +106,32 @@ def run_cases(browser, passed):
         finally:
             f.close()
         passed('session-diagnostic-' + stage)
+
+    for status, body, reason, text in [
+        (401, {'authenticated': False}, 'unauthenticated', 'no longer confirms your login'),
+        (403, {'status': 'denied'}, 'denied', 'Access to the session check was denied'),
+        (503, {'status': 'unavailable'}, 'server', 'server reported an error'),
+    ]:
+        f = Fixture(browser, locale='en-US', expected_language='en')
+        try:
+            page = f.page
+            requests = []
+
+            def session_response(route):
+                requests.append(route.request.method)
+                route.fulfill(status=status, json=body)
+
+            page.route('**/session-status', session_response)
+            # Both focus events precede the first HTTP response.
+            page.evaluate('''double => {
+                window.dispatchEvent(new Event('focus'));
+                if (double) window.dispatchEvent(new Event('focus'));
+            }''', status == 401)
+            expect(page.locator('#passwords-otp-ap1-status')).to_contain_text(text)
+            expect(page.locator('#passwords-otp-diagnostic code')).to_have_text(
+                f'session-status / focus / {reason} / HTTP {status}')
+            expect(page.locator('#passwords-otp-ap2-section')).to_have_count(0)
+            assert requests == ['GET'] and not page.evaluate('__copied') and f.created == 0
+        finally:
+            f.close()
+        passed('session-proof-' + reason)

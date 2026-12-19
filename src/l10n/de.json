@@ -131,7 +131,6 @@
     "session-error.unsupported-challenge": "Diese Master-Passwort-Challenge wird nicht unterstützt.",
     "session-error.unsupported-cse": "Der Verschlüsselungsmodus wird nicht unterstützt.",
     "session-error.unsupported-token-provider": "Dieser zusätzliche Authentifizierungsanbieter wird nicht unterstützt.",
-    "session-invalid": "Nextcloud-Sitzung nicht mehr gültig. Bitte erneut anmelden.",
     "system-clock-invalid": "Die Systemzeit ist für OTP ungültig.",
     "time-checking": "Wird geprüft",
     "time-remaining": "Restgültigkeit für {title}",

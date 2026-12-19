@@ -68,7 +68,10 @@ test('Bootstrap rejects initial-state credentials and bad CSRF before network',a
 test('Session check distinguishes login rejection, identity, HTTP failures and unexpected replies', async () => {
  const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers:{'content-type':'application/json'}});
  for (const [response, reason] of [
-  [json({authenticated:false}), 'unauthenticated'], [json({authenticated:false},403), 'unauthenticated'],
+  [json({authenticated:false}), 'unauthenticated'], [json({authenticated:false},401), 'unauthenticated'],
+  [json({authenticated:false},403), 'denied'], [json({status:'denied'},403), 'denied'],
+  [json({status:'unavailable'},503), 'server'], [json({authenticated:false},503), 'server'],
+  [json({authenticated:false,sessionFingerprint:initial.sessionFingerprint}), 'response'],
   [json({authenticated:true,sessionFingerprint:'b'.repeat(64)}), 'identity'],
   [json({authenticated:true,sessionFingerprint:'PRIVATE'}), 'response'], [json(null), 'response'],
   [new Response('<html>Login</html>'), 'response'],
@@ -80,6 +83,8 @@ test('Session check distinguishes login rejection, identity, HTTP failures and u
   await assert.rejects(check(), error => {
    assert.ok(error instanceof SessionCheckFailure);
    assert.deepEqual({...error}, {reason, status:response.status});
+   const outcome = ['unauthenticated','identity'].includes(reason) ? 'invalid' : reason === 'denied' ? 'denied' : 'unverified';
+   assert.equal(error.outcome, outcome);
    assert.doesNotMatch(JSON.stringify(error), /PRIVATE|[ab]{64}|cloud.local/);
    return true;
   });
@@ -93,7 +98,7 @@ test('Connection and body deadline failures are distinct and never retried or lo
  ]) {
   let calls=0;
   const check = makeSessionCheck(initial,page,() => {calls++;return request();},{timeoutMs:15});
-  await assert.rejects(check(), {reason,status:null,message:'session-check-failed'});
+  await assert.rejects(check(), {reason,status:null,outcome:'unverified',message:'session-check-failed'});
   assert.equal(calls,1);
  }
 });

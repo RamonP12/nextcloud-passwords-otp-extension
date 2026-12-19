@@ -1,6 +1,7 @@
 import {createTranslator} from '../../src/l10n/translator.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {TotpPresenter} from '../../src/ap3/ui.mjs';
 import {timeSlot} from '../../src/ap3/totp.mjs';
 import {deferred, settle} from './helpers.mjs';
@@ -661,4 +662,64 @@ test('Locked render synchronously clears an already displayed code before any mi
     assert.deepEqual(f.view(), {state: 'locked', rows: [], notice: ''});
     f.p.copy('one');
     assert.equal(f.copies(), 0);
+});
+
+test('A focus change cannot suppress a rejected login, changed session or denied access', async t => {
+    for (const reason of ['unauthenticated', 'identity', 'denied']) {
+        const gate = deferred();
+        const f = setup({verify: () => gate.promise});
+        t.after(() => f.p.dispose());
+        f.p.focusChanged();
+        gate.reject(new SessionCheckFailure(reason));
+        await settle();
+        assert.equal(f.checks(), 1);
+        assert.equal(f.session.disposed, true);
+        assert.equal(f.fatals(), 1);
+        assert.equal(f.calculations(), 0);
+        assert.equal(f.copies(), 0);
+    }
+});
+
+test('Only a fresh proof can replace an obsolete technical failure or a prior vault decision', async t => {
+    for (const replace of [false, true]) {
+        const first = deferred(), next = deferred();
+        let calls = 0;
+        const f = setup({verify: () => ++calls === 1 ? first.promise : next.promise});
+        t.after(() => f.p.dispose());
+        if (replace) {
+            f.p.setSession({...f.session});
+            f.p.render(f.snapshot);
+        } else f.p.focusChanged();
+        first.reject(new SessionCheckFailure(replace ? 'identity' : 'timeout'));
+        await settle();
+        assert.equal(f.checks(), 2);
+        f.p.toggleCode('one');
+        f.p.copy('one');
+        assert.equal(f.code(), null);
+        assert.equal(f.copies(), 0);
+        assert.equal(f.calculations(), 0);
+        next.resolve(true);
+        await settle();
+        assert.equal(f.fatals(), 0);
+        assert.equal(f.code(), '••••••');
+    }
+});
+
+test('An active technical failure locks without retry, even after a previously successful proof', async t => {
+    let calls = 0;
+    const f = setup({verify: async () => {
+        if (++calls > 1) throw new SessionCheckFailure('network');
+        return true;
+    }});
+    t.after(() => f.p.dispose());
+    await settle();
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '123456');
+    f.p.focusChanged();
+    assert.equal(f.code(), null);
+    await settle();
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    assert.equal(f.session.disposed, true);
+    assert.equal(f.checks(), 2);
 });

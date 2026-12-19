@@ -121,8 +121,8 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
         self.calls.append((path, req.method))
         status = 200
         if path.endswith('/session-status'):
-            value = {'authenticated': self.active, 'sessionFingerprint': FP}
-            status = 200 if self.active else 403
+            value = {'authenticated': True, 'sessionFingerprint': FP} if self.active else {'authenticated': False}
+            status = 200 if self.active else 401
         elif path.endswith('/bootstrap'):
             assert req.method == 'POST'
             assert req.headers.get('x-passwords-otp-session') == FP

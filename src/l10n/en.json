@@ -131,7 +131,6 @@
     "session-error.unsupported-challenge": "This master password challenge is unsupported.",
     "session-error.unsupported-cse": "This encryption mode is unsupported.",
     "session-error.unsupported-token-provider": "This additional authentication provider is unsupported.",
-    "session-invalid": "The Nextcloud session is no longer valid. Sign in again.",
     "system-clock-invalid": "The system clock is invalid for OTP.",
     "time-checking": "Checking",
     "time-remaining": "Time remaining for {title}",

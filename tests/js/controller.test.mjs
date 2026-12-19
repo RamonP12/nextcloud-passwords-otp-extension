@@ -90,6 +90,7 @@ function fixture(options = {}) {
         copy(id) { calls.push(['copy', id]); },
         conceal() { calls.push('conceal'); },
         toggleCode(id) { calls.push(['toggle', id]); },
+        clearCodes() { calls.push('clear-codes'); presenterOptions.publish(otp(null)); },
         invalidateCodes() { calls.push('invalidate'); presenterOptions.publish(otp(null)); },
         visibilityChanged() { calls.push('visibility'); },
         focusChanged() { calls.push('focus'); },
@@ -330,12 +331,12 @@ test('Pagehide during unlock prevents a late success from reopening the vault', 
     assert.equal(f.publications.slice(closedAt).some(state => state.mode === 'ready'), false);
 });
 
-test('Opening CREATE conceals codes, then performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
+test('Opening CREATE invalidates codes, then performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
     const f = fixture();
     await f.ready();
     const start = f.calls.length;
     await f.controller.openCreate();
-    assert.deepEqual(f.calls.slice(start), ['conceal', 'verify', 'probe', 'verify']);
+    assert.deepEqual(f.calls.slice(start), ['clear-codes', 'verify', 'probe', 'verify']);
     assert.equal(f.state().createOpen, true);
     assert.equal(f.state().createOpening, false);
     assert.equal(f.focuses.at(-1), 'label');
@@ -357,6 +358,11 @@ test('Duplicate open while probing never makes a second request or clears openin
     assert.equal(f.count('probe'), 1);
     assert.equal(f.state().createOpening, true);
     assert.equal(f.state().createOpen, false);
+    assert.equal(f.state().otp.rows[0].code, null);
+    assert.equal(f.presenterOptions().ensureAccounts(), false);
+    f.controller.copy('synthetic');
+    f.controller.toggleCode('synthetic');
+    assert.equal(f.calls.some(call => ['copy', 'toggle'].includes(call[0])), false);
     gate.resolve(true);
     await pending;
     assert.equal(f.state().createOpen, true);
@@ -755,7 +761,8 @@ test('Refresh cannot publish after logout, a stale reply or pagehide', async () 
         assert.equal(f.state().snapshot, null);
         assert.deepEqual(f.state().otp, emptyOtp());
         assert.equal(f.state().refreshing, false);
-        assert.equal(f.state().status, german(cause === 'pagehide' ? 'session-ended' : 'refresh-failed'));
+        const message = {pagehide: 'session-ended', stale: 'refresh-failed'}[cause] ?? 'check-failure.response';
+        assert.equal(f.state().status, german(message));
     }
 });
 
@@ -927,4 +934,22 @@ test('Diagnostic fields cannot include exception text, arbitrary stages, status 
     assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE|synthetic|fixture|[a-f0-9]{64}/i);
     f.presenterOptions().fatal('late', new SessionCheckFailure('identity', 200), 'focus');
     assert.equal(f.state().diagnostic, 'session-status / check / response');
+});
+
+test('Unknown proof failure before save locks without claiming logout or exposing the exception', async () => {
+    const f = fixture({verify: count => {
+        if (count === 6) throw new Error('PRIVATE');
+        return true;
+    }, create: async (input, {verifySession}) => {
+        assert.equal(await verifySession(), false);
+        throw new SessionFault('auth-required');
+    }});
+    await f.ready();
+    await f.controller.openCreate();
+    await f.controller.create(values());
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().status, german('check-failure.response'));
+    assert.equal(f.state().diagnostic, 'session-status / save / response');
+    assert.equal(f.state().createBlocked, false);
+    assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE/);
 });

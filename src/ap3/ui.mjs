@@ -163,6 +163,12 @@ export class TotpPresenter {
         if (this.#disposed) return;
         this.#checkedWindow = null;
         this.#checkedAt = -Infinity;
+        this.clearCodes();
+    }
+
+    // A dialog probe must remove codes without extending or restarting the verified slot.
+    clearCodes() {
+        if (this.#disposed) return;
         this.#guardGeneration++;
         this.#hideCodes();
     }
@@ -203,17 +209,23 @@ export class TotpPresenter {
             this.#hideCodes();
             if (this.#guardPending) return;
             this.#guardPending = true;
-            const guardEpoch = this.#epoch, guardGeneration = this.#guardGeneration;
+            const guardEpoch = this.#epoch, guardGeneration = this.#guardGeneration, owner = this.#session;
             let permitted = false, failure;
             try { permitted = (await this.verifySession()) === true; }
             catch (error) { if (error instanceof SessionCheckFailure) failure = error; }
             this.#guardPending = false;
             if (this.#disposed || this.#session?.disposed) return;
-            if (guardEpoch !== this.#epoch || guardGeneration !== this.#guardGeneration) {
+            // A later focus or render can supersede an inconclusive check,
+            // never an explicit revocation of this same vault session.
+            const revoked = owner === this.#session && failure && failure.outcome !== 'unverified';
+            if (!revoked && (guardEpoch !== this.#epoch || guardGeneration !== this.#guardGeneration)) {
                 if (this.#snapshot.state === 'ready') void this.refresh();
                 return;
             }
-            if (!permitted) { this.#fail(this.t('session-invalid'), failure, stage); return; }
+            if (!permitted) {
+                this.#fail(this.t('check-failure.' + (failure?.reason ?? 'response')), failure, stage);
+                return;
+            }
             // Certify the START of the request, never a later slot reached while
             // awaiting HTTP. A boundary crossing therefore needs another guard.
             this.#checkedWindow = windowId;
