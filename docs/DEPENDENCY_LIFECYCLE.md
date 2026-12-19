@@ -1,6 +1,6 @@
 # Passwords prerequisite and lifecycle
 
-OTP 1.1.4 and the 1.2.0 candidate permit stable Passwords builds **2026.11.20 through
+OTP 1.1.4 and 1.2.0 permit stable Passwords builds **2026.11.20 through
 2026.11.29** in the 2026.11 release line. Passwords must be installed, enabled,
 and accessible to the current user. The installed version must match the
 on-disk manifest. The developer-reviewed upstream package is Passwords
@@ -50,6 +50,8 @@ For systems running the released 1.1.3, follow the historical steps in the
 [production upgrade record](VALIDATION_1.1.3.md#production-aio-core-upgrade-and-otp-reactivation).
 For the subsequent app-only 1.1.3 → 1.1.4 upgrade, see the
 [production AIO procedure and acceptance](VALIDATION_1.1.4.md).
+The [1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md) kept Passwords 2026.11.20
+enabled throughout the OTP file exchange.
 The version-specific deployment tools use the exact reviewed dependency build
 from [the PHP policy](../lib/Service/PasswordsDependency.php). On development
 source this is `2026.11.20`, which also defines the runtime maintenance line.

@@ -1,39 +1,39 @@
 # Nextcloud tar.gz distribution and App Store signing
 
-## Status of 1.1.3
+## Status of 1.2.0
 
-Use the [published v1.1.3 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.3) and their matching source and tooling. That version builds an installable `passwords_otp-1.1.3.tar.gz` in addition to
-the ZIP used by the existing transactional localhost installer. Both ordinary
+Use the [published v1.2.0 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) and their matching source and tooling.
+The [manual production AIO upgrade](VALIDATION_1.2.0.md) used the compiled
+`passwords_otp-1.2.0.tar.gz`. The installer tools use the ZIP. Both ordinary
 artifacts contain the same verified runtime files, production JS/CSS, licence
 notices and `BUILD.json`, under exactly one `passwords_otp/` directory.
 
 **The ordinary GitHub tar.gz is unsigned and intended for manual installation.**
-Its format is suitable for the Nextcloud release flow; this does not make it a
-published or signed App Store release. `production_approved` remains `false`.
-No Nextcloud-issued signing certificate or corresponding private key was
-provided for this release. No App Store registration or publication was performed.
-The [verified GitHub release attestation](VALIDATION_1.1.3.md#github-release-integrity)
-binds the Git tag and all attached assets. The remaining signing and Store acceptance work is tracked in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14).
+The [release checks](RELEASE_1.2.0.md#verification-scope) cover the build
+and public downloads. `production_approved` remains `false`. Nextcloud
+signing and App Store publication remain open in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14).
 
 The GitHub-generated **Source code (tar.gz)** is a source snapshot, not this
 installable artifact. It lacks the compiled assets and uses GitHub's versioned
-directory name. Use the explicitly attached `passwords_otp-1.1.3.tar.gz`.
+directory name. Use the explicitly attached `passwords_otp-1.2.0.tar.gz`.
 
 ## What is verified
 
 `scripts/release.py` creates the ordinary TAR from the exact verified ZIP
-payload. `scripts/appstore_package.py` is also usable independently:
+payload. To run `scripts/appstore_package.py` independently after
+`python3 scripts/local.py --build`, use the version from that same checkout.
 
 ```fish
 set commit (git rev-parse HEAD)
+set otp_version (node -p 'require("./package.json").version')
 set package_dir ".build/$commit/package"
-set zip "$package_dir/passwords_otp-1.1.3.zip"
+set zip "$package_dir/passwords_otp-$otp_version.zip"
 set zip_sha (sha256sum "$zip" | string split ' ' | head -n 1)
 
 # Alternative output path: the normal release build already produces its TAR.
 python3 scripts/appstore_package.py unsigned \
     --zip "$zip" --sha256 "$zip_sha" \
-    --output .build/passwords_otp-1.1.3-manual.tar.gz
+    --output ".build/passwords_otp-$otp_version-manual.tar.gz"
 ```
 
 The ZIP gate checks the current version's exact runtime allowlist and manifest.
@@ -71,12 +71,12 @@ signing material available securely to its PHP process; do not paste private key
 into commands or chat.
 
 ```fish
-set stage .build/appstore-signing-1.1.3
+set stage ".build/appstore-signing-$otp_version"
 set app "$stage/passwords_otp"
 set occ /absolute/path/to/nextcloud/occ
 set key ~/.nextcloud/certificates/passwords_otp.key
 set certificate ~/.nextcloud/certificates/passwords_otp.crt
-set signed_tar .build/passwords_otp-1.1.3-signed.tar.gz
+set signed_tar ".build/passwords_otp-$otp_version-signed.tar.gz"
 
 python3 scripts/appstore_package.py stage \
     --zip "$zip" --sha256 "$zip_sha" --output "$stage"
@@ -117,17 +117,17 @@ earlier Nextcloud check, registered App Store ownership, or the Store's checks.
 Use the same certificate for both signing stages. Never change the signed app
 files or TAR after signing. Rebuild and sign again if any byte changes.
 
-For an approved future distribution, attach the exact signed TAR before publishing its release. The published v1.1.3 assets are immutable. Verify the downloaded
+For an approved future distribution, attach the exact signed TAR before publishing its release. Leave the published v1.2.0 assets unchanged. Verify the downloaded
 checksum and submit the HTTPS URL and its detached signature to the registered App
 Store account. Do not substitute the unsigned ordinary artifact or GitHub's
-source snapshot. This repository does not automate publishing or consume
-GitHub Actions minutes.
+source snapshot. The [verification workflow](DEVELOPMENT.md#github-actions)
+builds unsigned test packages and does not publish to the App Store.
 
 ## Compatibility boundaries and evidence
 
 The public App Store metadata must still satisfy the applicable schema and
-policy. Passwords is a required companion, and 1.1.3 enforces its documented
-dependency policy. That enforcement does not turn Passwords-internal PHP
+policy. Passwords is a required companion. See the [dependency policy](DEPENDENCY_LIFECYCLE.md).
+That enforcement does not turn Passwords-internal PHP
 classes into a supported public API. Upstream API stability and the token
 privilege boundary remain separate review topics.
 

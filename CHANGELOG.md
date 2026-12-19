@@ -2,9 +2,9 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [1.2.0] – Vault locking, masked codes and sharing updates (unreleased)
+## [1.2.0] – Vault locking, masked codes and sharing updates (2026-12-16)
 
-[Candidate notes and verification scope](docs/RELEASE_1.2.0.md)
+[Release notes and verification scope](docs/RELEASE_1.2.0.md)
 
 ### Using the vault
 
@@ -15,6 +15,7 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ### Build and maintenance
 
+- Record the [production AIO upgrade from 1.1.4 to 1.2.0](docs/VALIDATION_1.2.0.md) on one installation. The maintainer verified the published TAR.GZ, installed files and served assets, then confirmed all six browser checks and cleanup.
 - Check the npm lockfile every Monday and on demand with a [read-only GitHub Actions workflow](docs/DEVELOPMENT.md#weekly-npm-audit).
 - Update DOMPurify to 3.5.1 and scope the minimatch 11.0.13 override to WebDAV. Refresh the compatible transitive dependencies and reviewed license inventory.
 - Update Vue to 3.5.47, Nextcloud Vue to 9.15.0 and passwords-client to 1.0.0-beta.6167. Retain the post-render modal guard and the existing vault and API policies.

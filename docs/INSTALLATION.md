@@ -1,10 +1,35 @@
 # Installation and version selection
 
-## Release candidate 1.2.0
+## Current GitHub release 1.2.0
 
-See [verification and the upgrade from 1.1.4](RELEASE_1.2.0.md#compatibility-and-upgrade). Use the candidate on a test instance only.
+Download the [compiled release files](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0).
+Choose the archive for your installation, its matching `.sha256` file and
+`BUILD.json`. GitHub's automatic source archives lack the compiled assets.
 
-## Current GitHub release 1.1.4
+| Starting point | Package and instructions |
+| --- | --- |
+| Existing OTP 1.1.4 on AIO | Use `passwords_otp-1.2.0.tar.gz` and follow the [manual app-only upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure). The maintainer confirmed this path on one production installation. |
+| Disposable AIO instance without OTP | Use `passwords_otp-1.2.0.zip` with the [v1.2.0 installer scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0/scripts). The [first-install tool](AIO_MANUAL_INSTALL.md) refuses existing deployments. |
+
+In the download directory, check the manifest and run the command for your archive.
+
+```sh
+sha256sum BUILD.json
+
+# Manual deployment
+sha256sum -c passwords_otp-1.2.0.tar.gz.sha256
+
+# ZIP installer
+sha256sum -c passwords_otp-1.2.0.zip.sha256
+```
+
+Compare the archive and `BUILD.json` digests with the [published SHA-256 values](RELEASE_1.2.0.md#verification-scope).
+Confirm that the manifest identifies `passwords_otp` version `1.2.0` at
+`8201bcbc82218203b9221ccfdb181f973dd03f0a`. Stop on any mismatch.
+Review [compatibility and upgrade requirements](RELEASE_1.2.0.md#compatibility-and-upgrade)
+and [acceptance limits](VALIDATION_1.2.0.md#scope-of-acceptance) before proceeding.
+
+## Previous GitHub release 1.1.4
 
 Use the [1.1.4 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the matching [release and upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md).
 
@@ -52,7 +77,7 @@ can enable OTP for all test users; this does not override Passwords group access
 - Restoring Passwords does not re-enable OTP automatically. The administrator
   reviews the prerequisite and enables OTP explicitly.
 
-See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) for the published behavior and the changes in unreleased source. The migration checks prerequisites and adds no OTP
+See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) for the differences between 1.1.3 and subsequent releases. The migration checks prerequisites and adds no OTP
 data tables, but Nextcloud migration/job bookkeeping is real state and must be
 included in rollback verification.
 
@@ -123,7 +148,7 @@ python3 scripts/deploy.py --localhost-test-only --rollback '/absolute/path/from/
 
 #### Install on a separate AIO/PostgreSQL test fixture
 
-The [AIO guide](AIO_MANUAL_INSTALL.md) documents version-matched first-install
+The [1.1.3 AIO guide](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.3/docs/AIO_MANUAL_INSTALL.md) documents version-matched first-install
 tooling, preflight and rollback. The installer refuses an existing OTP app,
 including 0.7.3. The [1.1.3 verification record](VALIDATION_1.1.3.md) covers
 PostgreSQL/Redis lab tests and a separate manual production AIO replacement.
@@ -139,18 +164,18 @@ manual OTP activation after Passwords was active.
 
 **Release status (2026-11-11):** The exact published v1.0.0 ZIP passed a real manual installation into an existing disposable HTTPS localhost/Docker Compose/MariaDB Nextcloud fixture: **10/10 blocks, 49/49 checks**. A first install of this ZIP on **AIO/PostgreSQL** remains pending. See [local acceptance](LOCAL_ACCEPTANCE_v1.0.0_2026-11-11.md), [Validation](VALIDATION.md) and [release integrity](RELEASE_INTEGRITY_v1.0.0.md).
 
-## Requirements
+### Requirements
 
 - Nextcloud **35.0.2** with the original **Passwords 2026.11.20** app enabled (tested API combination; wider compatibility unverified).
 - PHP 8.3–8.5 according to app metadata, and a browser supporting WebCrypto.
 - Backups of Nextcloud database and persistent application data, with a tested restoration procedure.
 - For AIO: persistent writable `custom_apps` storage, PostgreSQL, local Docker Unix socket, Python 3.10+, and an existing group for restricted installation.
 
-## Observed local installation (not a general-purpose non-AIO procedure)
+### Observed local installation (not a general-purpose non-AIO procedure)
 
 The operator completely removed the internal local 0.7.3 app and installed the verified v1.0.0 ZIP into an already running Nextcloud 35.0.2.2 fixture. The original Passwords 2026.11.20 app remained unchanged and the OTP app was restricted to group `otp-v1-pilot`. The recorded 49 checks cover file integrity, CSE, TOTP reference, sharing, group access and session expiry/logout. This is evidence of **one local integration**, not certification of other environments or a turnkey installer.
 
-## Published archive: use the verified v1.0.0 release ZIP
+### Published archive: use the verified v1.0.0 release ZIP
 
 The [v1.0.0 GitHub Release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.0.0) supplies exactly three files: `passwords_otp-1.0.0.zip`, `passwords_otp-1.0.0.zip.sha256`, and `BUILD.json`. The release was published on 2026-11-11; these three asset names and their SHA256 digests were verified against GitHub's release metadata.
 
@@ -189,9 +214,9 @@ cp ../otp-v1.0.0-source/scripts/aio_install.py .
 cp ../otp-v1.0.0-source/scripts/release.py .
 ```
 
-Transfer the verified ZIP and these **two matching scripts** to a private directory on the AIO host, then follow [AIO installation and rollback](AIO_MANUAL_INSTALL.md). Keep the SHA256 file and `BUILD.json` for your audit record.
+Transfer the verified ZIP and these **two matching scripts** to a private directory on the AIO host, then follow [1.0.0 AIO installation and rollback](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.0.0/docs/AIO_MANUAL_INSTALL.md). Keep the SHA256 file and `BUILD.json` for your audit record.
 
-## Historical reproducibility: build from the pinned v1.0.0 tag
+### Historical reproducibility: build from the pinned v1.0.0 tag
 
 **Do not clone moving `main` to reproduce v1.0.0.** Current source includes the newer Vue edition, prerequisite checks and a different package inventory. The source commit in `BUILD.json` also affects the package checksum, independently of runtime changes.
 
@@ -212,9 +237,9 @@ sha256sum .build/package/passwords_otp-1.0.0.zip
 
 Use the source tree and installer scripts **from the same tag**. Rebuilding on a different commit produces a **different manifest and archive hash** even when the application runtime is identical. For the externally verified ZIP, the expected SHA256 is the value above; do not substitute a hash from another source revision.
 
-## First-time installation on Nextcloud AIO
+### First-time installation on Nextcloud AIO
 
-Follow the complete [AIO manual installation guide](AIO_MANUAL_INSTALL.md), including:
+Follow the complete [1.0.0 AIO manual installation guide](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.0.0/docs/AIO_MANUAL_INSTALL.md), including:
 
 1. Verify an actual full backup and a restoration procedure.
 2. Select an existing limited pilot group; `--all-users` is not a substitute.
@@ -225,11 +250,11 @@ Follow the complete [AIO manual installation guide](AIO_MANUAL_INSTALL.md), incl
 
 **The first-install tool refuses an existing `passwords_otp` installation, including 0.7.3 (an earlier internal version).** Do not attempt to overwrite, upgrade or roll back an unrelated pre-existing installation using this tool.
 
-## Non-AIO installations
+### Non-AIO installations
 
 The app targets Nextcloud 35. The published ZIP was successfully deployed in **one local maintainer-specific Docker Compose/MariaDB test environment**, but **no generally supported or documented non-AIO installation procedure** has been released for v1.0.0. The AIO installer is not a generic Docker or bare-metal installer.
 
-## After installation
+### After installation
 
 For an authorized user, open **Passwort OTP Code Generator** from the Nextcloud navigation. With synthetic OTP records, verify personal and shared TOTP, copying, creation, CSE challenges, login expiration and failure handling. Confirm that a user outside the configured group is denied access.
 

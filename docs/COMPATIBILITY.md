@@ -1,6 +1,25 @@
 # Compatibility and supported scope
 
-## Current published version 1.1.4
+## Current published version 1.2.0
+
+The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
+
+The [manual 1.1.4 → 1.2.0 production AIO upgrade](VALIDATION_1.2.0.md)
+passed on one installation with Nextcloud **35.0.3.2** and Passwords
+**2026.11.20**. This covered the TAR.GZ and all-user activation. AIO
+first-install tooling, restricted-group upgrades and production rollback
+require separate verification.
+
+Version 1.2.0 uses Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
+
+The request-time guard accepts matching stable Passwords **2026.11.20–2026.11.29**
+manifests when the required private methods are available. Passwords is still
+required for every new OTP vault session. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
+for historical and current behavior. Both Node.js 22.12+ within 22.x and 24.x
+can build the packages. The install tools still require the exact
+reviewed Passwords build **2026.11.20**. See [release verification](RELEASE_1.2.0.md#verification-scope).
+
+## Previous published version 1.1.4
 
 See the [1.1.4 release compatibility table](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md#compatibility-and-upgrade) and [version-specific verification](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4).
 
@@ -14,7 +33,7 @@ PostgreSQL, Redis locking and Passwords **2026.11.20**.
 
 Version 1.1.2 enforces the Passwords dependency and adds an installable TAR alongside the installer ZIP. The [1.1.2 verification record](VALIDATION_1.1.2.md) records the evidence for that version. The [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) documents installation registration, activation, automatic disabling and the limits of event/cron timing. Historical 1.0.0 and 1.1.0 results are not new lifecycle acceptance.
 
-| Component | Current target or declaration | Evidence boundary |
+| Component | 1.1.3 target or declaration | Evidence boundary |
 | --- | --- | --- |
 | Nextcloud | Major 35, as restricted by app metadata | Nextcloud 35.0.2 upgrade evidence includes MariaDB, SQLite and PostgreSQL. A 35.0.3 fresh install passed on PostgreSQL/Redis. |
 | Nextcloud Passwords | **Exactly 2026.11.20**, installed and enabled; installed and on-disk versions must agree | Other versions fail closed until reviewed; internal PHP interfaces remain unsupported upstream coupling |
@@ -36,19 +55,6 @@ eventless removal and per-user **Passwords** group isolation remain open.
 
 **Newer Nextcloud or Passwords versions are not automatically supported.** In particular, changes to `ApiTokenHelper`, `EnvironmentService`, session behavior or encryption formats require another compatibility review.
 
-## Release candidate 1.2.0
-
-See [the candidate notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
-
-The candidate uses Vue 3.5.47, @nextcloud/vue 9.15.0 and passwords-client 1.0.0-beta.6167. Vite 8.4.2 compiles the frontend. These changes leave the published 1.1.4 packages unchanged.
-
-The request-time guard accepts matching stable Passwords **2026.11.20–2026.11.29**
-manifests when the required private methods are available. Passwords is still
-required for every new OTP vault session. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md)
-for historical and current behavior. Both Node.js 22.12+ within 22.x and 24.x
-can build candidate packages. The install tools still require the exact
-reviewed Passwords build. See [development verification](DEVELOPMENT.md#verification-on-2026-11-20).
-
 ## Historical published v1.0.0 evidence
 
 | Component | Recorded evidence | Boundary |
@@ -65,7 +71,7 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.2.0** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.2.1-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 

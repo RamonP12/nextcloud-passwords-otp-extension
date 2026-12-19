@@ -1,30 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = name => readFileSync(path.join(ROOT, name), 'utf8');
 const exists = name => existsSync(path.join(ROOT, name));
+const publishedVersion = '1.2.0';
+const validation = `docs/VALIDATION_${publishedVersion}.md`;
 
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
-    const publishedVersion = '1.1.4';
-    assert.equal(version, '1.2.0');
-    assert.ok(readme.includes(`Release candidate: ${version}`));
-    const notes = `docs/RELEASE_${version}.md`;
+    assert.equal(version, '1.2.1-dev');
+    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
+    const notes = `docs/RELEASE_${publishedVersion}.md`;
     assert.ok(readme.includes(notes));
-    assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+    assert.ok(read('CHANGELOG.md').includes(`## [${publishedVersion}]`));
     for (const suffix of ['zip', 'tar.gz']) {
-        assert.ok(read(notes).includes(`passwords_otp-${version}.${suffix}`));
+        assert.ok(read(notes).includes(`passwords_otp-${publishedVersion}.${suffix}`));
     }
     assert.ok(!readme.includes(`Latest published release: ${version}`));
     assert.ok(readme.includes(`Latest published release: ${publishedVersion}`));
-    assert.ok(readme.includes('/blob/v' + publishedVersion + '/docs/RELEASE_' + publishedVersion + '.md'));
     assert.ok(readme.includes('/releases/tag/v' + publishedVersion + ')'));
-    assert.doesNotMatch(readme, /\*\*Latest published release: 1\.1\.4 \(unreleased\)/);
+    assert.ok(readme.includes('/tree/v' + publishedVersion + ')'));
+    assert.ok(read('docs/INSTALLATION.md').includes('## Current GitHub release ' + publishedVersion));
+    assert.ok(read(notes).includes('/releases/tag/v' + publishedVersion + ')'));
+    assert.doesNotMatch(read(notes), /pending publication/i);
+    assert.match(read('CHANGELOG.md'), /\[1\.2\.0\].*2026-12-16/);
     assert.match(readme, /published \*\*v1\.0\.0\*\*/);
     for (const marker of ['docs/INSTALLATION.md', 'docs/COMPATIBILITY.md', 'docs/NEXTCLOUD_VUE_MIGRATION.md', 'THIRD_PARTY_NOTICES.md', '.github/SECURITY.md']) {
         assert.ok(readme.includes(marker), marker);
@@ -37,9 +41,32 @@ test('current release metadata and historical acceptance are distinguished in pu
     assert.match(read('CHANGELOG.md'), /\[1\.1\.2\].*2026-11-19/);
 });
 
+test('production acceptance links to the published TAR and keeps the development build separate', () => {
+    const record = read(validation);
+    const notes = `docs/RELEASE_${publishedVersion}.md`;
+    for (const name of ['README.md', 'CHANGELOG.md', '.github/SECURITY.md', notes, 'docs/INSTALLATION.md', 'docs/COMPATIBILITY.md']) {
+        const target = path.relative(path.dirname(name), validation).split(path.sep).join('/');
+        assert.ok(read(name).includes(`](${target}`), name);
+    }
+    const source = read(notes).match(/\/commit\/([0-9a-f]{40})\)/)?.[1];
+    assert.ok(source && record.includes(source));
+    assert.ok(record.includes(`passwords_otp-${publishedVersion}.tar.gz`));
+    assert.ok(record.includes('production_approved=false'));
+    assert.ok(!record.includes(JSON.parse(read('package.json')).version));
+});
+
 test('published AIO commands retain SHA, group and matching-version boundaries', () => {
     const install = read('docs/AIO_MANUAL_INSTALL.md'), summary = read('docs/INSTALLATION.md');
-    for (const marker of ['passwords_otp-1.1.3.zip', 'passwords_otp-1.0.0.zip', "--group 'otp-pilot'", '--preflight', '--install', '--verify', '--rollback', '--accept-browser-token-risk']) {
+    const zip = `passwords_otp-${publishedVersion}.zip`;
+    const sha = install.match(/^OTP_SHA='([0-9a-f]{64})'$/m)?.[1];
+    assert.ok(sha && read(`docs/RELEASE_${publishedVersion}.md`).includes('`' + zip + '` | `' + sha + '`'));
+    assert.ok(install.includes(`/tree/v${publishedVersion}/scripts)`));
+    const commands = install.replace(/\\\r?\n/g, ' ').split('\n');
+    for (const mode of ['inspect', 'preflight', 'install', 'verify', 'rollback']) {
+        const command = commands.find(line => line.includes(`aio_install.py --${mode} `));
+        assert.ok(command?.includes(`--package ./${zip}`) && command.includes('--sha256 "$OTP_SHA"'), mode);
+    }
+    for (const marker of ['passwords_otp-1.1.3.zip', 'passwords_otp-1.0.0.zip', "--group 'otp-pilot'", '--accept-browser-token-risk']) {
         assert.ok(install.includes(marker), marker);
     }
     assert.match(install, /first.time|first.install|first install/i);
@@ -93,8 +120,14 @@ test('weekly npm audit checks the lockfile with read-only access and propagates 
 });
 
 test('public docs do not expose the operator pilot server identity', () => {
-    const docs = ['README.md', 'docs/INSTALLATION.md', 'docs/AIO_MANUAL_INSTALL.md', 'docs/ARCHITECTURE.md', 'docs/COMPATIBILITY.md', 'docs/USER_GUIDE.md', 'docs/DEVELOPMENT.md', 'docs/VALIDATION.md', 'docs/VALIDATION_1.1.3.md', 'docs/RELEASE_1.2.0.md', 'docs/SECURITY_REVIEW.md'];
-    for (const name of docs) {
-        assert.doesNotMatch(read(name), /ncservervivaffeld|vivakirche-frauenfeld|ChurchTools-\d+|10\.10\.30\.3/i, name);
+    // Match operator-specific patterns without embedding actual hostnames or IPs.
+    const operatorLabels = /ncserver[\w-]+|kirche-[\w-]+|ChurchTools-\d+/i;
+    const privateIPv4 = /\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)(?:\.\d{1,3}){2}\b/;
+    for (const dir of ['.', '.github', 'docs']) {
+        for (const name of readdirSync(path.join(ROOT, dir)).filter(file => file.endsWith('.md'))) {
+            const file = path.join(dir, name);
+            const content = read(file);
+            assert.ok(!operatorLabels.test(content) && !privateIPv4.test(content), file);
+        }
     }
 });

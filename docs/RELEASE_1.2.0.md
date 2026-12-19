@@ -1,7 +1,8 @@
 # Passwords OTP Generator 1.2.0
 
-**Release candidate · pending publication.** The last published version is
-[1.1.4](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4).
+[Published on 2026-12-16](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) from [8201bcb](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/8201bcbc82218203b9221ccfdb181f973dd03f0a). Download the compiled TAR or ZIP and its matching SHA-256 file from the release.
+
+After publication, the maintainer confirmed the [1.1.4 → 1.2.0 upgrade on one production AIO installation](VALIDATION_1.2.0.md) on the same day. The tag and release files are unchanged.
 
 ## Changes since 1.1.4
 
@@ -32,8 +33,8 @@ remains unchanged.
 
 Upgrading from 1.1.4 introduces no OTP schema or record conversion.
 Preserve the existing activation scope and a recoverable backup. The
-[earlier AIO procedure](VALIDATION_1.1.4.md#app-only-upgrade-procedure)
-documents the prior upgrade. The AIO Python installer is for first installs only.
+[app-only AIO procedure](VALIDATION_1.2.0.md#app-only-upgrade-procedure)
+uses the compiled TAR.GZ. The AIO Python installer is for first installs only.
 The localhost fixture tool now recognises the 1.1.4 assets and migration hooks.
 
 For an isolated installation check, use the compiled
@@ -47,10 +48,28 @@ remains separate.
 
 ## Verification scope
 
+The [final CI run](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49885430111) passed all three jobs. It verified two independent builds, the npm audit, the test suites and the synthetic Chromium checks. A separate local Firefox run passed the same 53 browser cases. The [publication job](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49886456590) checked all five file digests before publishing. An [anonymous download check](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/49886748987) verified the public files again.
+
+| Release file | SHA-256 |
+| --- | --- |
+| `passwords_otp-1.2.0.tar.gz` | `706b90d606145ca6b7a45f6309b67781459985e4e4c0af30d6af8cc28482cf2a` |
+| `passwords_otp-1.2.0.zip` | `dfc049139603ecd69cb4f3cc62c573c86364f19b01f11f9aafab7bec8ff48f5a` |
+| `BUILD.json` | `67d236d32a48536d155e38afd2f20b1f6c30d0d0325d08185d1ced30a899b093` |
+
+### Published package on AIO
+
+On Nextcloud 35.0.3.2 with Passwords 2026.11.20, the maintainer verified
+the TAR.GZ, all 16 payload files and both assets served over HTTPS.
+The [six browser checks](VALIDATION_1.2.0.md#browser-checks) and cleanup
+passed. The [acceptance limits](VALIDATION_1.2.0.md#scope-of-acceptance)
+include outstanding first-install and rollback checks.
+
+### Earlier lab checks
+
 The operator reported four focused checks on the
 [development checkout](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/419416397c99ff60cbc8cb3f6084522d20fea927).
-The lab used the checkout directly. Acceptance of the packaged upgrade and
-production deployment remain outstanding.
+The lab used that checkout directly. These four checks were separate from
+the production upgrade.
 
 | Check | Reported result |
 | --- | --- |
