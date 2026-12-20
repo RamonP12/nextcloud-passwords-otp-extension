@@ -5,7 +5,7 @@ replacement, fake DOM, crypto substitute or test hooks in production sources.
 This is separate from tests/integration/ against an actual Nextcloud server.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, hmac, json, os, pathlib, re, shutil
+import argparse, base64, hashlib, hmac, json, os, pathlib, re, shutil, subprocess
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -53,8 +53,8 @@ def record(identifier='seed', title='Fixture account', issuer='Fixture'):
 
 class Fixture:
     def __init__(self, browser, *, theme='light', width=1280, height=900, direction='ltr', auth=False, records=None, clock=TIME,
-                 locale='de-CH', expected_language='de', preferences=None, shell_language='de', idle_settings=None, virtual_time=False, context=None):
-        self.context = context or browser.new_context(viewport={'width': width, 'height': height},
+                 locale='de-CH', expected_language='de', preferences=None, shell_language='de', idle_settings=None, virtual_time=False, capture=None):
+        self.context = browser.new_context(viewport={'width': width, 'height': height},
                                           color_scheme='dark' if theme == 'dark' else 'light', locale=locale)
         self.active = True
         self.expired = False
@@ -70,12 +70,12 @@ class Fixture:
         self.calls = []
         self.errors = []
         self.page = self.context.new_page()
-        if context is not None:
-            self.page.bring_to_front()
         if virtual_time:
             self.page.clock.install()
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
-        self.page.add_init_script(f'''
+        if capture is not None:
+            self.page.on('response', capture.append)
+        self.init_script = f'''
 window.OC = {{config: {{version: '35.0.2.2'}}, filePath: (app, dir, file) => '{PREFIX}/apps/' + app + '/' + file}};
 window._oc_webroot = '{PREFIX}'; window._oc_user = 'fixture'; window._oc_isadmin = false;
 window.__otpTestTime = {clock}; Date.now = () => window.__otpTestTime;
@@ -84,7 +84,8 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
     if (window.__clipboardFailure) return Promise.reject(new Error('synthetic permission denial'));
     window.__copied.push(value); return Promise.resolve();
 }}}}}});
-''')
+'''
+        self.page.add_init_script(self.init_script)
         if preferences is not None:
             self.page.add_init_script('Object.defineProperty(navigator, "languages", {value: '
                                       + json.dumps(preferences) + '});')
@@ -207,6 +208,29 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
             assert marker not in storage
         self.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         self.context.close()
+
+
+def check_background(browser, executable, passed):
+    # Reuse only the synthetic startup exchange. No driver attaches to the
+    # new test profile, since Playwright 1.66 forces every page into focus.
+    responses = []
+    f = Fixture(browser, capture=responses)
+    try:
+        routes = {}
+        for response in responses:
+            assert response.url.startswith(ORIGIN + '/') and response.status == 200
+            routes[response.url] = {'body': base64.b64encode(response.body()).decode(),
+                                    'responseHeaders': [{'name': k, 'value': v} for k, v in response.headers.items()]}
+        payload = {'url': f.page.url, 'init': f.init_script, 'routes': routes,
+                   'nextCode': fixture_code(TIME + 31000), 'secret': NEW_SECRET}
+    finally:
+        f.close()
+    result = subprocess.run(['node', str(ROOT/'tests/browser/background.mjs'), executable],
+                            input=json.dumps(payload), text=True, stdout=subprocess.PIPE, check=True, timeout=60)
+    mode = result.stdout.strip()
+    assert mode in ['chromium-shell-freeze-resume', 'native-chromium-tab-switches']
+    passed(mode + '-and-background-refresh')
+    passed('browser-visibility-clears-secrets-preserves-title')
 
 
 def no_overflow(page):
@@ -577,10 +601,9 @@ def main():
         run_localization_cases(browser, passed)
         from lifecycle import run_cases
         results.extend(run_cases(browser))
-        browser.close()
         if args.browser == 'chromium':
-            from background import run_native
-            run_native(p, executable, passed)
+            check_background(browser, executable, passed)
+        browser.close()
     assert {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in asset_hashes} == asset_hashes, \
         'Compiled assets changed during the browser run; rebuild and rerun the suite'
     report = {'scope': 'Production compiled Vue assets, real pinned client/libsodium/browser WebCrypto; synthetic HTTPS API/shell/clipboard only',
