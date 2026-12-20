@@ -210,15 +210,16 @@ export class TotpPresenter {
             if (this.#guardPending) return;
             this.#guardPending = true;
             const guardEpoch = this.#epoch, guardGeneration = this.#guardGeneration, owner = this.#session;
+            const current = () => guardEpoch === this.#epoch && guardGeneration === this.#guardGeneration;
             let permitted = false, failure;
-            try { permitted = (await this.verifySession()) === true; }
+            try { permitted = (await this.verifySession(current)) === true; }
             catch (error) { if (error instanceof SessionCheckFailure) failure = error; }
             this.#guardPending = false;
             if (this.#disposed || this.#session?.disposed) return;
             // A later focus or render can supersede an inconclusive check,
             // never an explicit revocation of this same vault session.
             const revoked = owner === this.#session && failure && failure.outcome !== 'unverified';
-            if (!revoked && (guardEpoch !== this.#epoch || guardGeneration !== this.#guardGeneration)) {
+            if (!revoked && !current()) {
                 if (this.#snapshot.state === 'ready') void this.refresh();
                 return;
             }

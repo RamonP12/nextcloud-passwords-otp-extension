@@ -1,13 +1,14 @@
 import {OtpVaultSession, SessionFault} from '../ap1/session.mjs';
 import {loadBootstrap} from '../ap1/bootstrap.mjs';
 import {boundedRequest} from '../ap1/network.mjs';
-import {makeSessionCheck, SessionCheckFailure} from '../ap9/session-check.mjs';
+import {makeSessionCheck, mayRetrySessionCheck, SessionCheckFailure} from '../ap9/session-check.mjs';
 import {TotpPresenter} from '../ap3/ui.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from './messages.mjs';
 import {englishText} from '../l10n/translator.mjs';
 
 const LIST_LIFETIME_MS = 60_000;
 const BACKGROUND_LIMIT_MS = 30_000;
+const SESSION_RETRY_DELAY_MS = 250;
 const checkStages = new Set(['start', 'unlock', 'refresh', 'auto-refresh', 'open', 'save', 'focus', 'return', 'codes']);
 
 /** Application lifecycle, independent of Vue. Only public display state leaves
@@ -20,25 +21,37 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     createPresenter = options => new TotpPresenter(options),
     bootstrap = loadBootstrap, checkSession = makeSessionCheck, now = Date.now} = {}) {
     let session = null, presenter = null, started = false, ended = false, pageHidden = false;
-    const bootstrapAbort = new AbortController();
+    const pageAbort = new AbortController();
     let state = {mode: 'loading', status: t('checking-session'), statusType: 'info',
         diagnostic: '', snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
         canReload: false, refreshing: false, unlockBusy: false, unlockError: '', createOpening: false,
         createOpen: false, createBusy: false, createError: '', createBlocked: false};
     let checkNextcloud = async () => false;
     let idlePolicy = null, idleTimer, lastActivity;
-    let hiddenAt = null, refreshOnReturn = false;
-    async function verifySession() {
+    let hiddenAt = null, refreshOnReturn = false, visibilityEpoch = 0;
+    // Retry just this GET. Its caller can be in the middle of a one-use save.
+    async function verifySession(isCurrent = () => true) {
         if (!checkIdle()) return false;
-        try {
-            if (await checkNextcloud() !== true) throw new SessionCheckFailure('response');
-        } catch (error) {
-            // Only a typed decision can establish an invalid login. A bare
-            // false or an unrecognized exception is an inconclusive check.
-            if (error instanceof SessionCheckFailure) throw error;
-            throw new SessionCheckFailure('response');
+        const owner = session, epoch = visibilityEpoch, startedVisible = !doc.hidden;
+        const retryCurrent = () => startedVisible && !doc.hidden && epoch === visibilityEpoch
+            && owner === session && isCurrent();
+        let retryCause;
+        for (let attempt = 1; ; attempt++) {
+            try {
+                if (await checkNextcloud() !== true) throw new SessionCheckFailure('response');
+            } catch (error) {
+                if (!(error instanceof SessionCheckFailure)) throw new SessionCheckFailure('response');
+                if (!mayRetrySessionCheck(error, attempt) || !checkIdle() || !retryCurrent()) throw error;
+                retryCause = error;
+                await new Promise(resolve => setTimeout(resolve, SESSION_RETRY_DELAY_MS));
+                if (!checkIdle() || !retryCurrent()) throw error;
+                continue;
+            }
+            if (!checkIdle()) return false;
+            // A tab hidden and restored while the retry ran cannot use its success.
+            if (retryCause && !retryCurrent()) throw retryCause;
+            return true;
         }
-        return checkIdle();
     }
     const update = patch => { state = {...state, ...patch}; publish(state); };
     const active = () => !ended && !pageHidden && !session?.disposed;
@@ -87,7 +100,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         if (ended) return;
         ended = true;
         clearTimeout(idleTimer);
-        bootstrapAbort.abort();
+        pageAbort.abort();
         try { if (close) closeSession(); else session?.dispose(); }
         finally {
             try { presenter?.dispose(); }
@@ -209,7 +222,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 fail(t('integration-unavailable'));
                 return;
             }
-            checkNextcloud = checkSession(config, pageUrl, fetcher);
+            checkNextcloud = checkSession(config, pageUrl, fetcher, {signal: pageAbort.signal});
             presenter = createPresenter({verifySession, ensureAccounts, now, t, isHidden: () => doc.hidden || pageHidden,
                 publish: otp => {
                     if (ended || pageHidden || (idlePolicy && !checkIdle())) return;
@@ -227,9 +240,9 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                     if (error instanceof SessionCheckFailure) failCheck(error, stage, state.createBusy);
                     else fail(message);
                 }});
-            await boundedRequest({}, () => sodiumReady(), {timeoutMs: 15000, signal: bootstrapAbort.signal});
+            await boundedRequest({}, () => sodiumReady(), {timeoutMs: 15000, signal: pageAbort.signal});
             await requireSession('start');
-            const validated = await bootstrap(config, pageUrl, doc, fetcher, bootstrapAbort.signal);
+            const validated = await bootstrap(config, pageUrl, doc, fetcher, pageAbort.signal);
             try {
                 if (!active()) throw new SessionFault('disposed');
                 session = createSession(createClient(validated));
@@ -345,7 +358,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         pageHidden = true;
         ended = true;
         clearTimeout(idleTimer);
-        bootstrapAbort.abort();
+        pageAbort.abort();
         try { presenter?.dispose(); }
         finally {
             try { lockUi(t('session-ended')); }
@@ -373,6 +386,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
         visibilityChanged: () => {
             if (!checkIdle()) return;
             if (doc.hidden) {
+                visibilityEpoch++;
                 hiddenAt ??= now();
                 clear({inputs: true, codes: true, background: true});
             } else if (hiddenAt !== null) {

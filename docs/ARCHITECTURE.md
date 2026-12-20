@@ -55,7 +55,7 @@ Vue batches DOM updates. `clearSensitiveDom()` therefore synchronously erases di
 ## Development changes
 
 - `src/ap12/otpauth.mjs` decodes a single TOTP provisioning link locally. It separates the canonical key from the frozen review profile. The form discards the URI on review and passes only the key, selected metadata, service password and confirmations to the create path. The domain revalidates the settings, takes a snapshot before awaiting authorization and checks the readback against the reviewed fields. No new API route or permission is required.
-- `src/ap9/session-check.mjs` returns true only for a matching authenticated session. It classifies a failed proof with a fixed reason and an optional numeric HTTP status. The controller adds an allowlisted stage and shows the resulting line only on the locked page. It retains no raw response, fingerprint, URL, account, token or exception in the diagnostic. The five-second deadline includes reading the response body. There is no automatic retry.
+- `src/ap9/session-check.mjs` returns true only for a matching authenticated session. It classifies a failed proof with a fixed reason and an optional numeric HTTP status. The controller adds an allowlisted stage and shows the resulting line only on the locked page. It retains no raw response, fingerprint, URL, account, token or exception in the diagnostic. Each GET has a five-second deadline that includes reading the response body.
 - The create path records a failed session check only for the current attempt. It waits for the domain to determine whether the POST may have reached Passwords before presenting a failure. An ambiguous write retains the warning and blocks a second submission.
 
 ### Session status decisions
@@ -69,7 +69,13 @@ The development build checks the user and Passwords prerequisites once per sessi
 | Access denied, including group restrictions, impersonation or conflicting user contexts | HTTP 403, denied | Refuse access. A 403 from an older server can also cover an internal error. |
 | Dependency unavailable, missing session ID for a signed-in user or internal exception | HTTP 503, unavailable | Verification failed. Login state remains unknown. |
 
-Nextcloud middleware can reject a request before the controller runs. The browser treats HTTP 401 as rejected authentication and HTTP 403 as denied access. A transport failure, timeout, rate limit, server error or unusable reply cannot prove logout. All failed current checks clear the vault. No automatic retry occurs.
+Nextcloud middleware can reject a request before the controller runs. The browser treats HTTP 401 as rejected authentication and HTTP 403 as denied access. A transport failure, timeout, rate limit, server error or unusable reply cannot prove logout. A failed current check clears the vault once any eligible retry is exhausted.
+
+### One retry for session-status
+
+Only the read-only `GET session-status` can repeat. The transport marks a first fetch rejection with `TypeError` before a response, or expiry of its own deadline, as eligible. Fetch can report several transport or browser policy failures alike. The app cannot infer their precise cause. Explicit cancellation, HTTP errors including 429 and 5xx, malformed data, body decoding failures and mismatched identities never qualify. A public diagnostic reason alone cannot trigger a retry.
+
+The controller waits 250 ms and rechecks the active vault, visibility and inactivity deadline before the second GET. Hiding the tab or replacing the current presentation invalidates the pending retry. Lock and page exit abort outstanding session checks. A retry cannot extend the inactivity deadline or certify a later code period. Failure of the second GET ends that check and supplies its diagnostic. No bootstrap, Passwords API operation, save or readback is replayed. A failed proof after a write still triggers the uncertain-save warning.
 
 The presenter clears codes and blocks copying during verification. A new focus event may supersede an unfinished check. A rejected login, changed fingerprint or denied access still locks the same vault immediately. An obsolete success or inconclusive result cannot release codes for the newer request. Results from a replaced vault cannot affect its successor.
 

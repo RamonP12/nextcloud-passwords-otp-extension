@@ -104,12 +104,14 @@ Keyboard focus follows the active form/dialog and returns to the opener when an 
 
 In **1.2.0**, an incomplete check can produce the same message as a rejected login. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope).
 
-The **development build** distinguishes the following cases. The vault locks whenever the app cannot verify the current Nextcloud session. A failed connection or an unavailable Passwords app leaves your Nextcloud login status unknown. There is no automatic retry.
+In the **development build**, a connection failure or a timeout can trigger one more check of your Nextcloud session. The app waits 250 milliseconds before trying again. Each attempt has a five-second time limit. Keep the tab visible. Codes stay hidden and copying stays disabled until verification succeeds. You must click again to copy a code.
+
+The vault locks if the second attempt fails. A rejected login, a changed session, denied access or another HTTP error ends the current check immediately. The app never repeats a save. The message and support details describe the final failure. A connection problem or unavailable Passwords app leaves your Nextcloud login status unknown.
 
 | Check result | What to do |
 | --- | --- |
 | Login no longer confirmed or session changed | Check the signed-in account and sign in again if needed. |
-| Connection failure or five-second timeout | Check connectivity and reload when Nextcloud responds. |
+| Connection failure or timeout | Check connectivity and reload when Nextcloud responds. |
 | Server error or request limit | Wait before reloading. If HTTP 503 persists, ask the administrator to check Passwords availability. |
 | Access denied | Check that your account still has access to Passwords. |
 | Unexpected response | Reload. If the issue persists, contact the administrator. |

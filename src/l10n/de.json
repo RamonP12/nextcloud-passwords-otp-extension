@@ -17,7 +17,7 @@
     "check-failure.unauthenticated": "Nextcloud-Sitzung nicht mehr bestätigt. Der Tresor wurde gesperrt. Bitte melde dich erneut an.",
     "check-failure.identity": "Die aktuelle Nextcloud-Sitzung stimmt nicht mit der ursprünglichen überein. Der Tresor wurde gesperrt. Prüfe dein angemeldetes Konto und lade die Seite neu.",
     "check-failure.network": "Die Verbindung zu Nextcloud ist bei der Sitzungsprüfung fehlgeschlagen. Der Tresor wurde gesperrt. Prüfe die Verbindung und lade die Seite neu.",
-    "check-failure.timeout": "Die Sitzungsprüfung hat länger als fünf Sekunden gedauert. Der Tresor wurde gesperrt. Lade die Seite erneut, sobald Nextcloud erreichbar ist.",
+    "check-failure.timeout": "Die letzte Anfrage zur Sitzungsprüfung hat das Zeitlimit von fünf Sekunden erreicht. Der Tresor wurde gesperrt. Lade die Seite erneut, sobald Nextcloud erreichbar ist.",
     "check-failure.response": "Nextcloud hat bei der Sitzungsprüfung unerwartet geantwortet. Der Tresor wurde gesperrt. Lade die Seite neu. Tritt der Fehler erneut auf, informiere den Administrator.",
     "check-failure.denied": "Der Zugriff auf die Sitzungsprüfung wurde verweigert. Der Tresor wurde gesperrt. Lade die Seite neu und prüfe deine Zugriffsrechte.",
     "check-failure.limited": "Nextcloud begrenzt die Anzahl der Anfragen. Der Tresor wurde gesperrt. Warte einen Moment und lade die Seite neu.",

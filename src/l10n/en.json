@@ -17,7 +17,7 @@
     "check-failure.unauthenticated": "Nextcloud no longer confirms your login. The vault has been locked. Sign in again.",
     "check-failure.identity": "The Nextcloud session has changed. The vault has been locked. Check which account is signed in and reload the page.",
     "check-failure.network": "The connection to Nextcloud failed during the session check. The vault has been locked. Check your connection and reload the page.",
-    "check-failure.timeout": "The session check timed out after five seconds. The vault has been locked. Reload the page when Nextcloud is reachable.",
+    "check-failure.timeout": "The last session check request timed out after five seconds. The vault has been locked. Reload the page when Nextcloud is reachable.",
     "check-failure.response": "Nextcloud returned an unexpected session check response. The vault has been locked. Reload the page. If this happens again, contact your administrator.",
     "check-failure.denied": "Access to the session check was denied. The vault has been locked. Reload the page and check your access rights.",
     "check-failure.limited": "Nextcloud is limiting requests. The vault has been locked. Wait a moment and reload the page.",

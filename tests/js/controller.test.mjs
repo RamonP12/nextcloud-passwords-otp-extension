@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createOtpController} from '../../src/ui/controller.mjs';
 import {clearSensitiveDom} from '../../src/ui/dom-safety.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from '../../src/ui/messages.mjs';
-import {SessionCheckFailure} from '../../src/ap9/session-check.mjs';
+import {makeSessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {SessionFault} from '../../src/ap1/session.mjs';
 import {deferred, settle} from './helpers.mjs';
 
@@ -125,7 +125,13 @@ function fixture(options = {}) {
             return session;
         },
         createPresenter: callbacks => { presenterOptions = callbacks; calls.push('presenter'); return presenter; },
-        checkSession: initial => { assert.equal(initial, config); calls.push('check-factory'); return verify; },
+        checkSession: (initial, url, fetcher, optionsForCheck) => {
+            assert.equal(initial, config);
+            calls.push('check-factory');
+            if (options.request) return makeSessionCheck({...initial, sessionStatusUrl: url + 'session-status'},
+                url, options.request, optionsForCheck);
+            return verify;
+        },
     });
     return {controller, calls, publications, clears, focuses, session, doc, validated,
         unlockInputs, createInputs, verify, state: () => state,
@@ -952,4 +958,116 @@ test('Unknown proof failure before save locks without claiming logout or exposin
     assert.equal(f.state().diagnostic, 'session-status / save / response');
     assert.equal(f.state().createBlocked, false);
     assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE/);
+});
+
+// Exercise the actual bounded session transport so a synthetic public error
+// cannot accidentally stand in for a retryable failure.
+const confirmed = () => Response.json({authenticated: true, sessionFingerprint: 'a'.repeat(64)});
+const offline = () => { throw new TypeError('PRIVATE'); };
+function retryFixture(request, options = {}) {
+    const requests = [];
+    const f = fixture({...options, request: (url, {signal}) => {
+        requests.push(signal);
+        return request ? request(requests.length) : confirmed();
+    }});
+    return {...f, requests};
+}
+
+test('Startup retries the timed-out GET once and never repeats bootstrap or begin', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const f = retryFixture(n => n === 1 ? new Promise(() => {}) : confirmed());
+    const startup = f.controller.start();
+    await settle();
+    t.mock.timers.tick(5000);
+    await settle();
+    assert.equal(f.requests[0].aborted, true);
+    assert.equal(f.count('bootstrap'), 0);
+    t.mock.timers.tick(249);
+    await settle();
+    assert.equal(f.requests.length, 1);
+    t.mock.timers.tick(1);
+    await startup;
+    assert.equal(f.requests.length, 4, 'three required checks plus exactly one retry');
+    assert.equal(f.state().mode, 'ready');
+    assert.equal(f.count('bootstrap'), 1);
+    assert.equal(f.count('begin'), 1);
+    f.controller.pageHide();
+});
+
+test('Two body deadlines lock the vault with the timeout cause before any credentials', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const f = retryFixture(() => new Response(new ReadableStream({}), {headers: {'content-type': 'application/json'}}));
+    const startup = f.controller.start();
+    await settle();
+    for (const delay of [5000, 250, 5000]) {
+        t.mock.timers.tick(delay);
+        await settle();
+    }
+    await startup;
+    assert.equal(f.requests.length, 2);
+    assert.ok(f.requests.every(signal => signal.aborted));
+    assert.equal(f.count('bootstrap'), 0);
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().diagnostic, 'session-status / start / timeout');
+});
+
+test('Obsolete, hidden, locked or expired checks cannot start a scheduled retry', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    for (const cause of ['hidden', 'returned', 'lock', 'pagehide', 'expired', 'superseded']) {
+        let now = 1000, current = true;
+        const f = retryFixture(n => n === 4 ? offline() : confirmed(), {now: () => now,
+            initialFields: {idlePolicy: {lifetimeMs: 300000, requestsOnly: true}}});
+        await f.ready();
+        now += 299999;
+        const pending = assert.rejects(f.presenterOptions().verifySession(() => current), {reason: 'network'});
+        await settle();
+        if (cause === 'hidden' || cause === 'returned') {
+            f.doc.hidden = true;
+            f.controller.visibilityChanged();
+            if (cause === 'returned') {
+                f.doc.hidden = false;
+                f.controller.visibilityChanged();
+            }
+        } else if (cause === 'lock') f.controller.lock();
+        else if (cause === 'pagehide') f.controller.pageHide();
+        else if (cause === 'expired') now++;
+        else current = false;
+        t.mock.timers.tick(250);
+        await pending;
+        assert.equal(f.requests.length, 4, cause);
+        if (cause === 'expired') assert.equal(f.state().status, german('inactive'));
+        if (cause === 'lock') assert.equal(f.state().status, german('vault-locked'));
+        f.controller.pageHide();
+    }
+});
+
+test('An in-flight refresh retry cannot revive the vault or fetch a list after invalidation', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    for (const cause of ['lock', 'pagehide', 'returned', 'expired']) {
+        const gate = deferred();
+        let now = 1000;
+        const f = retryFixture(n => n === 4 ? offline() : n === 5 ? gate.promise : confirmed(), {now: () => now,
+            initialFields: {idlePolicy: {lifetimeMs: 300000, requestsOnly: true}}});
+        await f.ready();
+        const refresh = f.controller.refresh();
+        await settle();
+        t.mock.timers.tick(250);
+        await settle();
+        assert.equal(f.requests.length, 5);
+        assert.equal(f.state().otp.rows[0].copyDisabled, true);
+        if (cause === 'lock') f.controller.lock();
+        if (cause === 'pagehide') f.controller.pageHide();
+        if (cause === 'expired') now += 300000;
+        if (cause === 'returned') {
+            for (const hidden of [true, false]) { f.doc.hidden = hidden; f.controller.visibilityChanged(); }
+        } else if (cause !== 'expired') assert.equal(f.requests[4].aborted, true);
+        gate.resolve(confirmed());
+        await refresh;
+        assert.equal(f.count('refresh'), 0, cause);
+        assert.equal(f.state().mode, 'locked', cause);
+        if (cause === 'expired') assert.equal(f.state().status, german('inactive'));
+        if (cause === 'lock') assert.equal(f.state().status, german('vault-locked'));
+        if (cause === 'pagehide') assert.equal(f.state().status, german('session-ended'));
+        f.controller.pageHide();
+    }
 });

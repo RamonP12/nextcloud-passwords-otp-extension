@@ -53,7 +53,7 @@ async function validateResponse(response, fingerprint) {
 }
 
 /** The marker binds a page to its original login; it is not a bearer credential. */
-export function makeSessionCheck(initial, pageUrl, requester = fetch, {timeoutMs = 5000} = {}) {
+export function makeSessionCheck(initial, pageUrl, requester = fetch, {timeoutMs = 5000, signal: pageSignal} = {}) {
     if (!initial || initial.status !== 'ready' || typeof initial.sessionFingerprint !== 'string'
             || !/^[0-9a-f]{64}$/.test(initial.sessionFingerprint)) {
         throw new Error('invalid-session-check-config');
@@ -82,7 +82,7 @@ export function makeSessionCheck(initial, pageUrl, requester = fetch, {timeoutMs
                     throw new SessionCheckFailure('network');
                 }
                 return validateResponse(response, fingerprint);
-            }, {timeoutMs});
+            }, {timeoutMs, signal: pageSignal});
         } catch (error) {
             if (error instanceof SessionCheckFailure) throw error;
             if (error instanceof NetworkFault && error.code === 'request-timeout') throw new RetryCandidate('timeout');

@@ -23,7 +23,7 @@ function setup({period = 30, now = 1000, verify = async () => true, calculate, e
             return calculate ? calculate(id, time) : {code: '123456', ...timeSlot(time, period)};
         }};
     const p = new TotpPresenter({t: createTranslator('de'), now: () => clock, isHidden: () => hidden, ensureAccounts,
-        verifySession: async () => { checks++; return verify(); },
+        verifySession: async current => { checks++; return verify(current); },
         writeClipboard: value => { copies++; return writeClipboard(value); },
         fatal: () => fatals++, notify: message => notifications.push(message),
         publish: next => { view = next; }});
@@ -172,10 +172,12 @@ test('Delayed successful response from previous slot cannot authorize the new sl
 
 test('Focus generation rejects a stale response and checks again', async t => {
     const first = deferred(), second = deferred();
-    let count = 0;
-    const f = setup({verify: () => ++count === 1 ? first.promise : second.promise});
+    const guards = [];
+    const f = setup({verify: current => guards.push(current) === 1 ? first.promise : second.promise});
     t.after(() => f.p.dispose());
+    assert.equal(guards[0](), true);
     f.p.focusChanged();
+    assert.equal(guards[0](), false, 'a replaced check may no longer retry');
     first.resolve(true);
     await settle();
     assert.equal(f.checks(), 2);
@@ -705,7 +707,7 @@ test('Only a fresh proof can replace an obsolete technical failure or a prior va
     }
 });
 
-test('An active technical failure locks without retry, even after a previously successful proof', async t => {
+test('The presenter locks on a final technical failure without starting its own retry', async t => {
     let calls = 0;
     const f = setup({verify: async () => {
         if (++calls > 1) throw new SessionCheckFailure('network');
