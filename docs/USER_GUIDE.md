@@ -16,7 +16,7 @@ The interface cannot revoke a code already copied to another application. Normal
 
 ## One active OTP tab
 
-**1.2.1-dev, unreleased.** Open the OTP app once per Nextcloud installation in your browser profile. A second tab or window shows **OTP-App bereits geöffnet** (**OTP app already open**). It loads no accounts and cannot unlock the vault. Other Nextcloud apps remain available.
+**Since 1.3.0.** Open the OTP app once per Nextcloud installation in your browser profile. A second tab or window shows **OTP-App bereits geöffnet** (**OTP app already open**). It loads no accounts and cannot unlock the vault. Other Nextcloud apps remain available.
 
 - To keep working, switch to the first OTP tab. Check other browser windows if you cannot find it.
 - To move to this tab, close the first one or navigate away from the OTP app there. Choose **Erneut versuchen** (**Try again**) here. The page reloads, checks your current Nextcloud login and requests any required vault authentication. A blocked page never takes over automatically when the first tab closes.
@@ -79,7 +79,7 @@ If the interface reports an uncertain save result, verify the original Passwords
 
 ### Import a QR code
 
-**Development build only.** Use the setup code from the service you are adding. The image contains the secret key. Keep it out of shared folders and support requests. Screenshot tools and clipboard managers can save or sync a copy.
+**Since 1.3.0.** Use the setup code from the service you are adding. The image contains the secret key. Keep it out of shared folders and support requests. Screenshot tools and clipboard managers can save or sync a copy.
 
 1. Crop the image to one QR code, leaving a small clear border. In the new-entry dialog, choose **QR-Code importieren** (**Import QR code**).
 2. Paste the image in the highlighted area with **Ctrl+V** or **⌘+V**, drop an image file there, or choose **Bild auswählen** (**Choose image**). Use a still PNG, JPEG or WebP up to 8 MiB, 16 megapixels and 8192 pixels per side.
@@ -90,7 +90,7 @@ Replacing the image, changing input methods or switching tabs clears the sensiti
 
 ### Import a TOTP link
 
-**Development build only.** A setup link contains the key that generates your codes. Use a link from the service you are setting up. Keep it out of support requests and screenshots.
+**Since 1.3.0.** A setup link contains the key that generates your codes. Use a link from the service you are setting up. Keep it out of support requests and screenshots.
 
 1. In the new-entry dialog, choose **TOTP-Link importieren** (**Import TOTP link**). Switching input methods clears any password and secret already entered.
 2. Paste a single `otpauth://totp/` link and select **Link prüfen** (**Review link**). The app parses the link locally and clears the input. This step sends no import data and creates no entry.
@@ -123,7 +123,7 @@ Keyboard focus follows the active form/dialog and returns to the opener when an 
 
 ### Window and tab changes
 
-In the **development build**, switching to another window pauses codes immediately. The OTP window shows **Pausiert** (**Paused**). Returning starts a fresh check. Codes return masked and copying requires a new action. An unfinished form stays intact while the window remains visible.
+In **1.3.0**, switching to another window pauses codes immediately. The OTP window shows **Pausiert** (**Paused**). Returning starts a fresh check. Codes return masked and copying requires a new action. An unfinished form stays intact while the window remains visible.
 
 Switching tabs or minimizing the browser can hide the page. When the browser reports a hidden or frozen page, the app also clears password, verification code, setup key and import fields. The new entry's title and username stay available. A hidden interval of 30 seconds or more triggers a list refresh before codes return. Shorter intervals still require a fresh session check.
 
@@ -133,7 +133,7 @@ After a suspension, the app checks the inactivity deadline before allowing furth
 
 In **1.2.0**, an incomplete check can produce the same message as a rejected login. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope).
 
-In the **development build**, a connection failure or a timeout can trigger one more check of your Nextcloud session. The app waits 250 milliseconds before trying again. Each attempt has a five-second time limit. Keep the tab visible. Codes stay hidden and copying stays disabled until verification succeeds. You must click again to copy a code.
+In **1.3.0**, a connection failure or a timeout can trigger one more check of your Nextcloud session. The app waits 250 milliseconds before trying again. Each attempt has a five-second time limit. Keep the tab visible. Codes stay hidden and copying stays disabled until verification succeeds. You must click again to copy a code.
 
 The vault locks if the second attempt fails. A rejected login, a changed session, denied access or another HTTP error ends the current check immediately. The app never repeats a save. The message and support details describe the final failure. A connection problem or unavailable Passwords app leaves your Nextcloud login status unknown.
 

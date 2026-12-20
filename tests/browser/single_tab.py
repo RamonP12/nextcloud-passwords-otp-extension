@@ -125,7 +125,7 @@ def run_cases(browser, passed):
         # Release both compiled bundles together. Either page may win.
         held = []
         for page, _ in contenders:
-            page.route('**/app-121-dev.mjs', lambda route: held.append(route))
+            page.route('**/app-130.mjs', lambda route: held.append(route))
             page.reload(wait_until='commit')
         deadline = time.monotonic() + 5
         while len(held) < 2 and time.monotonic() < deadline:

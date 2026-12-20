@@ -5,11 +5,11 @@
 
 An **independent, unofficial Nextcloud app** that displays time-based one-time password (TOTP) codes from [Nextcloud Passwords](https://apps.nextcloud.com/apps/passwords). It provides a focused interface without modifying the original Passwords application.
 
-**Latest published release: 1.2.0.** Codes start masked. You can lock the vault and refresh shared accounts on demand. Short setup keys require confirmation. See the [release notes and upgrade guidance](docs/RELEASE_1.2.0.md) and [changelog](CHANGELOG.md).
+**Release build 1.3.0** adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
 
-Development on `main` uses **1.2.1-dev**. The development build can import a [QR image](docs/USER_GUIDE.md#import-a-qr-code) or a [TOTP setup link](docs/USER_GUIDE.md#import-a-totp-link) locally. It adds [session check diagnostics with one retry for connection failures or timeouts](docs/USER_GUIDE.md#understand-a-session-check-failure). It uses [one active OTP tab per Nextcloud installation](docs/USER_GUIDE.md#one-active-otp-tab) in each browser profile and requires Web Locks over HTTPS. These changes are unreleased.
+**Previous published release: 1.2.0.** Codes start masked. You can lock the vault and refresh shared accounts on demand. Short setup keys require confirmation. See the [release notes and upgrade guidance](docs/RELEASE_1.2.0.md) and [changelog](CHANGELOG.md).
 
-Obtain the version-matched **tar.gz**, its checksum and build manifest from the [v1.2.0 GitHub Release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
+Use the version-matched **tar.gz**, checksum and build manifest from [GitHub Releases](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
 
 ## Vue migration
 

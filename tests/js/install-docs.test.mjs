@@ -13,8 +13,13 @@ const validation = `docs/VALIDATION_${publishedVersion}.md`;
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
-    assert.equal(version, '1.2.1-dev');
-    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
+    assert.equal(version, '1.3.0');
+    assert.ok(readme.includes(`**Release build ${version}**`));
+    assert.ok(readme.includes(`docs/RELEASE_${version}.md`));
+    assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+    for (const suffix of ['zip', 'tar.gz']) {
+        assert.ok(read(`docs/RELEASE_${version}.md`).includes(`passwords_otp-${version}.${suffix}`));
+    }
     const notes = `docs/RELEASE_${publishedVersion}.md`;
     assert.ok(readme.includes(notes));
     assert.ok(read('CHANGELOG.md').includes(`## [${publishedVersion}]`));
@@ -22,7 +27,7 @@ test('current release metadata and historical acceptance are distinguished in pu
         assert.ok(read(notes).includes(`passwords_otp-${publishedVersion}.${suffix}`));
     }
     assert.ok(!readme.includes(`Latest published release: ${version}`));
-    assert.ok(readme.includes(`Latest published release: ${publishedVersion}`));
+    assert.ok(readme.includes(`Previous published release: ${publishedVersion}`));
     assert.ok(readme.includes('/releases/tag/v' + publishedVersion + ')'));
     assert.ok(readme.includes('/tree/v' + publishedVersion + ')'));
     assert.ok(read('docs/INSTALLATION.md').includes('## Current GitHub release ' + publishedVersion));
