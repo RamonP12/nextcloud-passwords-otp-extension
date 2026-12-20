@@ -1,6 +1,8 @@
 # Compatibility and supported scope
 
-## Development build 1.2.1-dev
+## Release build 1.3.0
+
+This build targets Nextcloud 35, PHP 8.3–8.5 and the same Passwords maintenance range as 1.2.0. See [1.3.0 compatibility](RELEASE_1.3.0.md#compatibility-and-upgrade).
 
 The [single-tab guard](USER_GUIDE.md#one-active-otp-tab) requires HTTPS and access to the browser's Web Locks API. A missing or restricted API prevents vault startup. Close tabs running the earlier build before testing an upgrade, since those pages do not request the reservation.
 
@@ -75,7 +77,7 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.2.1-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.3.0** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 

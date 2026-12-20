@@ -2,7 +2,9 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [Unreleased]
+## [1.3.0] – QR and link import, single-tab access and session checks (2026-12-20)
+
+[Release notes and verification scope](docs/RELEASE_1.3.0.md)
 
 - [Import one TOTP QR code](docs/USER_GUIDE.md#import-a-qr-code) from a pasted screenshot, a dropped image or the file picker. Decode PNG, JPEG and WebP locally with `qr` 0.7.2. Reuse link validation and confirmation, reject multiple detected codes and discard late results on cancellation.
 - [Limit the OTP app to one active tab](docs/USER_GUIDE.md#one-active-otp-tab) per Nextcloud installation in a browser profile. Additional tabs stop before session checks or credential requests and offer an explicit retry. Browsers without Web Locks keep the vault closed.

@@ -52,7 +52,7 @@ Form components necessarily hold short-lived input values. Passwords, master pas
 
 Vue batches DOM updates. `clearSensitiveDom()` therefore synchronously erases displayed codes and secret inputs and hides protected app content on revocation/navigation. Its selectors are restricted to this app and its explicit dialog portal. State-driven Vue rendering performs normal teardown; the helper does not remove Vue-managed nodes. A render-revision signal repairs the view if the next authorized code happens to equal the cleared value.
 
-## Development changes
+## Changes in 1.3.0
 
 - `src/components/QrImageImport.vue` handles a file selection, a drop or a paste inside the QR area. The component retires the file input and invalidates pending work when the form clears. It ignores stale results even when the browser cannot interrupt a decode.
 - `src/ap12/qr-image.mjs` checks the MIME type, signatures and dimensions of still PNG, JPEG and WebP files before bitmap allocation. Bounds are 8 MiB, 16 million pixels and 8192 pixels per side. It checks the decoded dimensions again, reduces the longest scan side to at most 2048 pixels and runs the bundled `qr/decode.js` batch decoder. Exactly one decoded string goes through the same TOTP link parser as a pasted URI. The app clears its byte and pixel arrays, releases the canvas and bitmap, and returns fixed error keys on failure.
@@ -70,7 +70,7 @@ The lock callback remains pending across blur, freeze, manual vault lock and ina
 
 ### Session status decisions
 
-The development build checks the user and Passwords prerequisites once per session-status request. The check never acquires an API token. The controller returns only the public result below and keeps the adapter's internal reasons private.
+Version 1.3.0 checks the user and Passwords prerequisites once per session-status request. The check never acquires an API token. The controller returns only the public result below and keeps the adapter's internal reasons private.
 
 | Result | Session-status response | Browser decision |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ Visibility and freeze events share the start of the first interruption. The cont
 
 ## Build and release boundaries
 
-Vite compiles the Single File Components in `.build/vite/` and verifies the output before copying **`js/app-121-dev.mjs`** and **`css/app-121-dev.css`** into the served paths. PHP loads the JavaScript as an ES module. Dependencies are bundled locally; there is no runtime CDN, router requirement or Node.js service.
+Vite compiles the Single File Components in `.build/vite/` and verifies the output before copying **`js/app-130.mjs`** and **`css/app-130.css`** into the served paths. PHP loads the JavaScript as an ES module. Dependencies are bundled locally; there is no runtime CDN, router requirement or Node.js service.
 
 The build writes `.build/bundle-modules.json` with actual module inputs, hashes of both output assets, production mode and a complete hash inventory of `src/`, `package.json`, `package-lock.json` and `vite.config.js`. Changes during compilation or after compilation invalidate the candidate. External runtime imports and application inputs outside `src/` are rejected, including browser-test fixtures. The release script cross-checks these against the explicit license inventory, permits only the fixed runtime file set, and constructs deterministic ZIP and TAR archives with the same `BUILD.json` and complete third-party notices. Archive checks also enforce size limits, safe paths, no symlinks, file hashes and a source-commit identity. Packaging requires a clean committed checkout.
 
