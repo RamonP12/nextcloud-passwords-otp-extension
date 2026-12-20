@@ -13,7 +13,7 @@ export function clearSensitiveDom(doc, {inputs = false, codes = false, lock = fa
                 button.textContent = '—';
                 button.disabled = true;
             }
-            for (const button of root.querySelectorAll('.passwords-otp-ap3__copy')) button.disabled = true;
+            for (const button of root.querySelectorAll('.passwords-otp-ap3__copy, .passwords-otp-reveal')) button.disabled = true;
             for (const progress of root.querySelectorAll('.passwords-otp-ap3__progress')) progress.value = 0;
         }
         if (lock) {

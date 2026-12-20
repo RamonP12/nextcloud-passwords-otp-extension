@@ -3,7 +3,7 @@ import {computed} from 'vue';
 import NcButton from '@nextcloud/vue/components/NcButton';
 import NcTextField from '@nextcloud/vue/components/NcTextField';
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent';
-const props = defineProps({view: {type: Object, required: true}, t: {type: Function, required: true}, query: String, feedback: String, scrubRevision: Number});
+const props = defineProps({view: {type: Object, required: true}, t: {type: Function, required: true}, query: String, feedback: String, focused: Boolean, scrubRevision: Number});
 const emit = defineEmits(['filter', 'copy', 'toggle-code']);
 // A synchronous security scrub can precede Vue's next tick. Reapply the final
 // values even if they equal the previous VNode, without remounting the focused
@@ -16,6 +16,7 @@ const vDisabled = {mounted: repairDisabled, updated: repairDisabled};
 const vProgress = {mounted: repairProgress, updated: repairProgress};
 const visibleCount = computed(() => props.view.rows.filter(row => !row.hidden).length);
 const checking = computed(() => props.view.rows.some(row => !row.hidden && row.code === null));
+const waitingLabel = computed(() => props.t(props.focused ? 'code-checking' : 'code-paused'));
 const copyDisabled = row => row.copyDisabled || row.hidden;
 function copyCode(event, row) {
     if (event.isTrusted && !copyDisabled(row)) emit('copy', row.account.id);
@@ -39,7 +40,7 @@ function details(account) {
                 :description="view.notice" />
             <p v-else-if="view.notice" class="passwords-otp-secondary">{{ view.notice }}</p>
         </div>
-        <p v-if="checking" class="passwords-otp-feedback" role="status">{{ t('copy-after-check') }}</p>
+        <p v-if="checking" class="passwords-otp-feedback" role="status">{{ t(focused ? 'copy-after-check' : 'copy-after-focus') }}</p>
         <ul id="passwords-otp-ap2-list" class="passwords-otp-list">
             <li v-for="row in view.rows" :key="row.account.id" :hidden="row.hidden" class="passwords-otp-account">
                 <div class="passwords-otp-account__metadata">
@@ -52,20 +53,22 @@ function details(account) {
                         v-disabled="{disabled: copyDisabled(row), revision: scrubRevision}"
                         :disabled="copyDisabled(row)" :aria-label="t(row.revealed ? 'copy-displayed' : 'copy-masked', {title: row.account.title})"
                         @click="copyCode($event, row)" />
-                    <NcButton class="passwords-otp-reveal" :disabled="!row.revealed && copyDisabled(row)"
+                    <NcButton class="passwords-otp-reveal"
+                        v-disabled="{disabled: !row.revealed && copyDisabled(row), revision: scrubRevision}"
+                        :disabled="!row.revealed && copyDisabled(row)"
                         :aria-label="t(row.revealed ? 'hide-account-code' : 'show-account-code', {title: row.account.title})"
                         @click="$event.isTrusted && emit('toggle-code', row.account.id)">
                         {{ t(row.revealed ? 'hide-code' : 'show-code') }}
                     </NcButton>
                     <div class="passwords-otp-account__time" aria-live="off">
-                        <span>{{ row.code ? t('validity', {count: Math.ceil(row.remainingMs / 1000)}) : t('code-checking') }}</span>
+                        <span>{{ row.code ? t('validity', {count: Math.ceil(row.remainingMs / 1000)}) : waitingLabel }}</span>
                         <progress v-progress="{value: row.remainingMs / 1000, revision: scrubRevision}" class="passwords-otp-ap3__progress" :max="row.account.period"
                             :value="row.remainingMs / 1000" :aria-label="t('time-remaining', {title: row.account.title})"
-                            :aria-valuetext="row.code ? t('seconds', {count: Math.ceil(row.remainingMs / 1000)}) : t('time-checking')" />
+                            :aria-valuetext="row.code ? t('seconds', {count: Math.ceil(row.remainingMs / 1000)}) : t(focused ? 'time-checking' : 'code-paused')" />
                     </div>
                     <NcButton v-disabled="{disabled: copyDisabled(row), revision: scrubRevision}" class="passwords-otp-ap3__copy" :disabled="copyDisabled(row)"
-                        :aria-label="row.code === null ? t('code-checking') : t('copy-account', {title: row.account.title})" @click="copyCode($event, row)">
-                        {{ t(row.code === null ? 'code-checking' : 'copy') }}
+                        :aria-label="row.code === null ? waitingLabel : t('copy-account', {title: row.account.title})" @click="copyCode($event, row)">
+                        {{ row.code === null ? waitingLabel : t('copy') }}
                     </NcButton>
                 </div>
             </li>

@@ -2,6 +2,16 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
+## [Unreleased]
+
+- [Import one TOTP QR code](docs/USER_GUIDE.md#import-a-qr-code) from a pasted screenshot, a dropped image or the file picker. Decode PNG, JPEG and WebP locally with `qr` 0.7.2. Reuse link validation and confirmation, reject multiple detected codes and discard late results on cancellation.
+- [Limit the OTP app to one active tab](docs/USER_GUIDE.md#one-active-otp-tab) per Nextcloud installation in a browser profile. Additional tabs stop before session checks or credential requests and offer an explicit retry. Browsers without Web Locks keep the vault closed.
+- [Pause OTP codes when the window loses focus](docs/USER_GUIDE.md#window-and-tab-changes). Clear secret inputs when the tab becomes hidden or freezes. Check inactivity and account age before restoring masked codes on return.
+- [Retry a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) once after a connection failure or timeout while the tab is visible. Codes stay hidden until verification succeeds. Saving an entry still sends at most one create request.
+- [Review and import a TOTP setup link](docs/USER_GUIDE.md#import-a-totp-link) locally in the new-entry dialog. Preserve the issuer, account, secret, algorithm, digits and period through encryption and readback. Require explicit review and keep the existing short-key warning.
+- Separate a missing Nextcloud login, denied access and an unavailable check in the [session-status endpoint](docs/ARCHITECTURE.md#session-status-decisions). A focus change cannot override a confirmed session change or access denial for the current vault.
+- [Explain a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) in German or English. Show a local support line with the check stage, reason and available HTTP status. Preserve the lock and uncertain-save warning.
+
 ## [1.2.0] – Vault locking, masked codes and sharing updates (2026-12-16)
 
 [Release notes and verification scope](docs/RELEASE_1.2.0.md)

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createOtpController} from '../../src/ui/controller.mjs';
 import {clearSensitiveDom} from '../../src/ui/dom-safety.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from '../../src/ui/messages.mjs';
+import {makeSessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {SessionFault} from '../../src/ap1/session.mjs';
 import {deferred, settle} from './helpers.mjs';
 
@@ -89,6 +90,7 @@ function fixture(options = {}) {
         copy(id) { calls.push(['copy', id]); },
         conceal() { calls.push('conceal'); },
         toggleCode(id) { calls.push(['toggle', id]); },
+        clearCodes() { calls.push('clear-codes'); presenterOptions.publish(otp(null)); },
         invalidateCodes() { calls.push('invalidate'); presenterOptions.publish(otp(null)); },
         visibilityChanged() { calls.push('visibility'); },
         focusChanged() { calls.push('focus'); },
@@ -99,6 +101,7 @@ function fixture(options = {}) {
         },
     };
     const controller = createOtpController({config, t: german, now: options.now, pageUrl: 'https://fixture.invalid/apps/passwords_otp/',
+        reserveTab: options.reserveTab ?? (async () => 'held'),
         doc, fetcher: () => { throw new Error('network must be injected'); },
         publish: next => { state = next; publications.push(next); },
         clear: instruction => { clears.push(instruction); options.clear?.(instruction); },
@@ -123,7 +126,13 @@ function fixture(options = {}) {
             return session;
         },
         createPresenter: callbacks => { presenterOptions = callbacks; calls.push('presenter'); return presenter; },
-        checkSession: initial => { assert.equal(initial, config); calls.push('check-factory'); return verify; },
+        checkSession: (initial, url, fetcher, optionsForCheck) => {
+            assert.equal(initial, config);
+            calls.push('check-factory');
+            if (options.request) return makeSessionCheck({...initial, sessionStatusUrl: url + 'session-status'},
+                url, options.request, optionsForCheck);
+            return verify;
+        },
     });
     return {controller, calls, publications, clears, focuses, session, doc, validated,
         unlockInputs, createInputs, verify, state: () => state,
@@ -329,12 +338,12 @@ test('Pagehide during unlock prevents a late success from reopening the vault', 
     assert.equal(f.publications.slice(closedAt).some(state => state.mode === 'ready'), false);
 });
 
-test('Opening CREATE conceals codes, then performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
+test('Opening CREATE invalidates codes, then performs Nextcloud, Passwords and Nextcloud checks in sequence', async () => {
     const f = fixture();
     await f.ready();
     const start = f.calls.length;
     await f.controller.openCreate();
-    assert.deepEqual(f.calls.slice(start), ['conceal', 'verify', 'probe', 'verify']);
+    assert.deepEqual(f.calls.slice(start), ['clear-codes', 'verify', 'probe', 'verify']);
     assert.equal(f.state().createOpen, true);
     assert.equal(f.state().createOpening, false);
     assert.equal(f.focuses.at(-1), 'label');
@@ -356,6 +365,11 @@ test('Duplicate open while probing never makes a second request or clears openin
     assert.equal(f.count('probe'), 1);
     assert.equal(f.state().createOpening, true);
     assert.equal(f.state().createOpen, false);
+    assert.equal(f.state().otp.rows[0].code, null);
+    assert.equal(f.presenterOptions().ensureAccounts(), false);
+    f.controller.copy('synthetic');
+    f.controller.toggleCode('synthetic');
+    assert.equal(f.calls.some(call => ['copy', 'toggle'].includes(call[0])), false);
     gate.resolve(true);
     await pending;
     assert.equal(f.state().createOpen, true);
@@ -620,9 +634,11 @@ test('Background clears input and code DOM before delegating the visibility even
     assert.equal(f.calls.at(-1), 'visibility');
     assert.equal(f.presenterOptions().isHidden(), true);
     f.doc.hidden = false;
-    assert.equal(f.presenterOptions().isHidden(), false);
     f.controller.focusChanged();
     assert.equal(f.calls.at(-1), 'focus');
+    assert.equal(f.presenterOptions().isHidden(), true, 'early focus must wait for visibility bookkeeping');
+    f.controller.visibilityChanged();
+    assert.equal(f.presenterOptions().isHidden(), false);
     f.controller.pageHide();
 });
 
@@ -660,7 +676,7 @@ test('Synchronous DOM erasure is restricted to the app and dialog portal', () =>
         const selectors = {
             'input[data-otp-secret]': [{value: 'SYNTHETIC-SECRET'}],
             '.passwords-otp-ap3__code': [{textContent: '001234', disabled: false}],
-            '.passwords-otp-ap3__copy': [{disabled: false}],
+            '.passwords-otp-ap3__copy, .passwords-otp-reveal': [{disabled: false}, {disabled: false}],
             '.passwords-otp-ap3__progress': [{value: 29}],
             '[data-otp-protected]': [{hidden: false}],
         };
@@ -673,7 +689,7 @@ test('Synchronous DOM erasure is restricted to the app and dialog portal', () =>
         assert.equal(current.selectors['input[data-otp-secret]'][0].value, '');
         assert.equal(current.selectors['.passwords-otp-ap3__code'][0].textContent, '—');
         assert.equal(current.selectors['.passwords-otp-ap3__code'][0].disabled, true);
-        assert.equal(current.selectors['.passwords-otp-ap3__copy'][0].disabled, true);
+        assert.ok(current.selectors['.passwords-otp-ap3__copy, .passwords-otp-reveal'].every(b => b.disabled));
         assert.equal(current.selectors['.passwords-otp-ap3__progress'][0].value, 0);
         assert.equal(current.selectors['[data-otp-protected]'][0].hidden, true);
     }
@@ -754,7 +770,8 @@ test('Refresh cannot publish after logout, a stale reply or pagehide', async () 
         assert.equal(f.state().snapshot, null);
         assert.deepEqual(f.state().otp, emptyOtp());
         assert.equal(f.state().refreshing, false);
-        assert.equal(f.state().status, german(cause === 'pagehide' ? 'session-ended' : 'refresh-failed'));
+        const message = {pagehide: 'session-ended', stale: 'refresh-failed'}[cause] ?? 'check-failure.response';
+        assert.equal(f.state().status, german(message));
     }
 });
 
@@ -884,4 +901,315 @@ test('Idle lock while saving preserves the uncertain-write warning and rejects a
     assert.equal(f.state().status, german('inactive-create'));
     assert.equal(f.state().createOpen, false);
     assert.equal(f.count('close'), 1);
+});
+
+test('Failed Nextcloud checks lock with a specific public cause at each controller stage', async () => {
+    for (const [stage, step, reason, status] of [
+        ['start', 1, 'network', null], ['unlock', 5, 'timeout', null], ['open', 4, 'identity', 200],
+        ['refresh', 5, 'server', 503], ['auto-refresh', 4, 'response', 200],
+    ]) {
+        let now = 1000;
+        const f = fixture({initial: stage === 'unlock' ? 'needs-auth' : 'ready', now: () => now,
+            verify: count => {
+                if (count === step) throw new SessionCheckFailure(reason, status);
+                return true;
+            }});
+        await f.controller.start();
+        if (stage === 'unlock') await f.controller.unlock(auth());
+        if (stage === 'open') await f.controller.openCreate();
+        if (stage === 'refresh') await f.controller.refresh();
+        if (stage === 'auto-refresh') {
+            now += 60_000;
+            f.presenterOptions().ensureAccounts();
+            await settle();
+        }
+        assert.equal(f.state().mode, 'locked');
+        assert.equal(f.state().status, german('check-failure.' + reason));
+        assert.equal(f.state().diagnostic, 'session-status / ' + stage + ' / ' + reason + (status ? ' / HTTP ' + status : ''));
+        assert.equal(f.count('verify'), step);
+        assert.equal(f.state().snapshot, null);
+        assert.deepEqual(f.state().otp, emptyOtp());
+        f.controller.pageHide();
+        assert.equal(f.state().diagnostic, '');
+    }
+});
+
+test('Diagnostic fields cannot include exception text, arbitrary stages, status strings or credentials', async () => {
+    const f = fixture();
+    await f.ready();
+    const error = new SessionCheckFailure('PRIVATE-REASON', 'PRIVATE-STATUS');
+    f.presenterOptions().fatal('PRIVATE-MESSAGE', error, 'PRIVATE-STAGE');
+    assert.equal(f.state().diagnostic, 'session-status / check / response');
+    assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE|synthetic|fixture|[a-f0-9]{64}/i);
+    f.presenterOptions().fatal('late', new SessionCheckFailure('identity', 200), 'focus');
+    assert.equal(f.state().diagnostic, 'session-status / check / response');
+});
+
+test('Unknown proof failure before save locks without claiming logout or exposing the exception', async () => {
+    const f = fixture({verify: count => {
+        if (count === 6) throw new Error('PRIVATE');
+        return true;
+    }, create: async (input, {verifySession}) => {
+        assert.equal(await verifySession(), false);
+        throw new SessionFault('auth-required');
+    }});
+    await f.ready();
+    await f.controller.openCreate();
+    await f.controller.create(values());
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().status, german('check-failure.response'));
+    assert.equal(f.state().diagnostic, 'session-status / save / response');
+    assert.equal(f.state().createBlocked, false);
+    assert.doesNotMatch(JSON.stringify(f.state()), /PRIVATE/);
+});
+
+// Exercise the actual bounded session transport so a synthetic public error
+// cannot accidentally stand in for a retryable failure.
+const confirmed = () => Response.json({authenticated: true, sessionFingerprint: 'a'.repeat(64)});
+const offline = () => { throw new TypeError('PRIVATE'); };
+function retryFixture(request, options = {}) {
+    const requests = [];
+    const f = fixture({...options, request: (url, {signal}) => {
+        requests.push(signal);
+        return request ? request(requests.length) : confirmed();
+    }});
+    return {...f, requests};
+}
+
+test('Startup retries the timed-out GET once and never repeats bootstrap or begin', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const f = retryFixture(n => n === 1 ? new Promise(() => {}) : confirmed());
+    const startup = f.controller.start();
+    await settle();
+    t.mock.timers.tick(5000);
+    await settle();
+    assert.equal(f.requests[0].aborted, true);
+    assert.equal(f.count('bootstrap'), 0);
+    t.mock.timers.tick(249);
+    await settle();
+    assert.equal(f.requests.length, 1);
+    t.mock.timers.tick(1);
+    await startup;
+    assert.equal(f.requests.length, 4, 'three required checks plus exactly one retry');
+    assert.equal(f.state().mode, 'ready');
+    assert.equal(f.count('bootstrap'), 1);
+    assert.equal(f.count('begin'), 1);
+    f.controller.pageHide();
+});
+
+test('Two body deadlines lock the vault with the timeout cause before any credentials', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const f = retryFixture(() => new Response(new ReadableStream({}), {headers: {'content-type': 'application/json'}}));
+    const startup = f.controller.start();
+    await settle();
+    for (const delay of [5000, 250, 5000]) {
+        t.mock.timers.tick(delay);
+        await settle();
+    }
+    await startup;
+    assert.equal(f.requests.length, 2);
+    assert.ok(f.requests.every(signal => signal.aborted));
+    assert.equal(f.count('bootstrap'), 0);
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().diagnostic, 'session-status / start / timeout');
+});
+
+test('Obsolete, hidden, locked or expired checks cannot start a scheduled retry', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    for (const cause of ['hidden', 'returned', 'lock', 'pagehide', 'expired', 'superseded']) {
+        let now = 1000, current = true;
+        const f = retryFixture(n => n === 4 ? offline() : confirmed(), {now: () => now,
+            initialFields: {idlePolicy: {lifetimeMs: 300000, requestsOnly: true}}});
+        await f.ready();
+        now += 299999;
+        const pending = assert.rejects(f.presenterOptions().verifySession(() => current), {reason: 'network'});
+        await settle();
+        if (cause === 'hidden' || cause === 'returned') {
+            f.doc.hidden = true;
+            f.controller.visibilityChanged();
+            if (cause === 'returned') {
+                f.doc.hidden = false;
+                f.controller.visibilityChanged();
+            }
+        } else if (cause === 'lock') f.controller.lock();
+        else if (cause === 'pagehide') f.controller.pageHide();
+        else if (cause === 'expired') now++;
+        else current = false;
+        t.mock.timers.tick(250);
+        await pending;
+        assert.equal(f.requests.length, 4, cause);
+        if (cause === 'expired') assert.equal(f.state().status, german('inactive'));
+        if (cause === 'lock') assert.equal(f.state().status, german('vault-locked'));
+        f.controller.pageHide();
+    }
+});
+
+test('An in-flight refresh retry cannot revive the vault or fetch a list after invalidation', async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    for (const cause of ['lock', 'pagehide', 'returned', 'expired']) {
+        const gate = deferred();
+        let now = 1000;
+        const f = retryFixture(n => n === 4 ? offline() : n === 5 ? gate.promise : confirmed(), {now: () => now,
+            initialFields: {idlePolicy: {lifetimeMs: 300000, requestsOnly: true}}});
+        await f.ready();
+        const refresh = f.controller.refresh();
+        await settle();
+        t.mock.timers.tick(250);
+        await settle();
+        assert.equal(f.requests.length, 5);
+        assert.equal(f.state().otp.rows[0].copyDisabled, true);
+        if (cause === 'lock') f.controller.lock();
+        if (cause === 'pagehide') f.controller.pageHide();
+        if (cause === 'expired') now += 300000;
+        if (cause === 'returned') {
+            for (const hidden of [true, false]) { f.doc.hidden = hidden; f.controller.visibilityChanged(); }
+        } else if (cause !== 'expired') assert.equal(f.requests[4].aborted, true);
+        gate.resolve(confirmed());
+        await refresh;
+        assert.equal(f.count('refresh'), 0, cause);
+        assert.equal(f.state().mode, 'locked', cause);
+        if (cause === 'expired') assert.equal(f.state().status, german('inactive'));
+        if (cause === 'lock') assert.equal(f.state().status, german('vault-locked'));
+        if (cause === 'pagehide') assert.equal(f.state().status, german('session-ended'));
+        f.controller.pageHide();
+    }
+});
+
+test('Window blur revokes codes without clearing form inputs or stopping visible list refreshes', async t => {
+    let now = 0;
+    const f = fixture({now: () => now});
+    t.after(() => f.controller.pageHide());
+    await f.ready();
+    const {ensureAccounts} = f.presenterOptions();
+    const before = f.clears.length;
+    f.controller.focusLost();
+    assert.equal(f.state().otp.rows[0].code, null);
+    assert.equal(f.clears.slice(before).some(item => item.inputs), false);
+    assert.equal(ensureAccounts(), false);
+    now = 60000;
+    assert.equal(ensureAccounts(), false);
+    await settle();
+    assert.equal(f.count('refresh'), 1);
+    assert.equal(ensureAccounts(), false, 'a fresh list cannot grant access while unfocused');
+    f.controller.focusChanged();
+    assert.equal(ensureAccounts(), true);
+    assert.equal(f.calls.at(-1), 'focus');
+});
+
+test('The full hidden interval counts even across freeze, early focus and repeated visibility events', async t => {
+    for (const duration of [29999, 30000]) {
+        let now = 1000;
+        const f = fixture({now: () => now});
+        t.after(() => f.controller.pageHide());
+        await f.ready();
+        const {ensureAccounts, isHidden} = f.presenterOptions();
+        f.doc.hidden = true;
+        f.controller.visibilityChanged();
+        now += 20000;
+        f.controller.freeze();
+        f.doc.hidden = false;
+        f.controller.focusChanged();
+        f.controller.visibilityChanged();
+        assert.ok(isHidden());
+        assert.equal(ensureAccounts(), false);
+        now = 1000 + duration;
+        f.controller.resume();
+        assert.equal(isHidden(), false);
+        assert.equal(ensureAccounts(), duration < 30000);
+        await settle();
+        assert.equal(f.count('refresh'), Number(duration >= 30000));
+    }
+});
+
+test('Resume checks inactivity before any refresh, even if timers were suspended', async () => {
+    let now = 0;
+    const f = fixture({now: () => now, initialFields: {idlePolicy: {lifetimeMs: 60000, requestsOnly: false}}});
+    await f.ready();
+    f.controller.freeze();
+    assert.deepEqual(f.clears.at(-1), {inputs: true, codes: true, background: true});
+    assert.equal(f.presenterOptions().ensureAccounts(), false);
+    now = 60000;
+    f.controller.resume();
+    f.controller.focusChanged();
+    assert.equal(f.state().status, german('inactive'));
+    assert.equal(f.count('close'), 1);
+    assert.equal(f.count('refresh'), 0);
+    assert.equal(f.count('verify'), 3);
+});
+
+test('A busy or unsupported tab cannot make requests, initialize a presenter or auto-retry on focus', async () => {
+    for (const result of ['busy', 'unavailable']) {
+        let requests = 0;
+        const f = fixture({reserveTab: async () => { requests++; return result; }});
+        await f.controller.start();
+        f.controller.focusChanged();
+        f.controller.visibilityChanged();
+        f.controller.resume();
+        await f.controller.start();
+        assert.equal(requests, 1);
+        assert.deepEqual(f.calls, []);
+        assert.equal(f.state().mode, result === 'busy' ? 'blocked' : 'locked');
+        assert.equal(f.state().status, german(result === 'busy' ? 'tab-busy' : 'tab-unavailable'));
+        assert.equal(f.state().canReload, true);
+        f.controller.pageHide();
+    }
+});
+
+test('Document exit and render failure prevent a delayed grant from bootstrapping', async () => {
+    for (const stop of ['pageHide', 'fail']) {
+        const gate = deferred();
+        const f = fixture({reserveTab: () => gate.promise});
+        const start = f.controller.start();
+        f.controller[stop]();
+        gate.resolve('held');
+        await start;
+        assert.equal(f.state().mode, 'locked');
+        assert.deepEqual(f.calls, []);
+        f.controller.pageHide();
+    }
+});
+
+test('The tab survives suspension and vault lock, then releases only after local cleanup on exit', async () => {
+    let life;
+    const events = [];
+    const f = fixture({reserveTab: async (_url, _page, signal) => {
+        life = signal;
+        life.addEventListener('abort', () => events.push('release'));
+        return 'held';
+    }, clear: event => { if (event.lock) events.push('clear'); }});
+    await f.ready();
+    f.controller.freeze();
+    assert.equal(life.aborted, false);
+    f.controller.resume();
+    f.controller.lock();
+    assert.equal(life.aborted, false);
+    f.controller.pageHide();
+    f.controller.pageShow({persisted: true});
+    await f.controller.start();
+    assert.deepEqual(events.slice(0, 3), ['clear', 'clear', 'release']);
+    assert.equal(f.count('bootstrap'), 1);
+    assert.equal(f.state().mode, 'locked');
+});
+
+test('Unexpected loss stops a live vault and preserves the warning during an unconfirmed save', async () => {
+    for (const saving of [false, true]) {
+        let lose;
+        const gate = deferred();
+        const f = fixture({reserveTab: async (_url, _page, _signal, onLost) => {
+            lose = onLost;
+            return 'held';
+        }, create: () => gate.promise});
+        await f.ready();
+        if (saving) await f.controller.openCreate();
+        const pending = saving && f.controller.create(values());
+        lose();
+        assert.equal(f.state().mode, 'locked');
+        assert.equal(f.state().otp.rows.length, 0);
+        assert.equal(f.count('close'), 1);
+        gate.resolve({snapshot: snapshot(), id: 'new'});
+        await pending;
+        assert.equal(f.state().status, german(saving ? 'inactive-create' : 'tab-lost'));
+        assert.equal(f.count('create'), Number(saving));
+        f.controller.pageHide();
+    }
 });

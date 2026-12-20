@@ -53,8 +53,10 @@ const returning = event => controller.pageShow(event);
 onMounted(() => {
     for (const name of activityEvents) document.addEventListener(name, activity, true);
     document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('freeze', controller.freeze);
+    document.addEventListener('resume', controller.resume);
     window.addEventListener('focus', focused);
-    window.addEventListener('blur', controller.conceal);
+    window.addEventListener('blur', controller.focusLost);
     window.addEventListener('pagehide', leaving);
     window.addEventListener('pageshow', returning);
     void controller.start();
@@ -63,8 +65,10 @@ onBeforeUnmount(() => {
     for (const name of activityEvents) document.removeEventListener(name, activity, true);
     controller.pageHide();
     document.removeEventListener('visibilitychange', visibility);
+    document.removeEventListener('freeze', controller.freeze);
+    document.removeEventListener('resume', controller.resume);
     window.removeEventListener('focus', focused);
-    window.removeEventListener('blur', controller.conceal);
+    window.removeEventListener('blur', controller.focusLost);
     window.removeEventListener('pagehide', leaving);
     window.removeEventListener('pageshow', returning);
 });
@@ -78,12 +82,20 @@ const reload = () => window.location.reload();
             <div class="passwords-otp-panel">
                 <header class="passwords-otp-header">
                     <h1>Passwords OTP Generator</h1>
-                    <p class="passwords-otp-secondary">{{ t('description') }}</p>
+                    <p v-if="state.mode !== 'blocked'" class="passwords-otp-secondary">{{ t('description') }}</p>
                 </header>
                 <div id="passwords-otp-ap1-status" :role="state.statusType === 'error' ? 'alert' : 'status'"
                     :aria-live="state.statusType === 'error' ? 'assertive' : 'polite'">
-                    <NcNoteCard :type="state.statusType">{{ state.status }}</NcNoteCard>
+                    <NcNoteCard :type="state.statusType">
+                        <strong v-if="state.mode === 'blocked'">{{ t('tab-title') }} </strong>
+                        {{ state.status }}
+                    </NcNoteCard>
                 </div>
+                <details v-if="state.diagnostic" id="passwords-otp-diagnostic">
+                    <summary>{{ t('check-details') }}</summary>
+                    <code>{{ state.diagnostic }}</code>
+                    <p class="passwords-otp-secondary">{{ t('check-details-help') }}</p>
+                </details>
                 <VaultUnlock v-if="state.mode === 'needs-auth'" ref="unlockForm"
                     :t="t" :snapshot="state.snapshot" :busy="state.unlockBusy" :error="state.unlockError"
                     @unlock="controller.unlock" />
@@ -102,10 +114,10 @@ const reload = () => window.location.reload();
                     </div>
                     <p id="passwords-otp-ap12-help" class="passwords-otp-secondary">{{ t('add-entry-help') }}</p>
                 </div>
-                <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :scrub-revision="scrubRevision"
+                <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :focused="state.focused" :scrub-revision="scrubRevision"
                     @filter="controller.filter" @copy="controller.copy" @toggle-code="controller.toggleCode" />
                 <NcButton v-if="state.canReload" id="passwords-otp-ap1-reload" variant="primary"
-                    @click="reload">{{ t('reload') }}</NcButton>
+                    @click="reload">{{ t(state.mode === 'blocked' ? 'tab-retry' : 'reload') }}</NcButton>
             </div>
         </NcAppContent>
         <OtpCreateDialog v-if="state.createOpen" ref="createDialog" :t="t" :locale="locale" :busy="state.createBusy" :refreshing="state.refreshing" :error="state.createError"

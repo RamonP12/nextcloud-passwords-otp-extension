@@ -13,17 +13,17 @@ export async function boundedRequest(client, operation, {timeoutMs = 15000, sign
     let controllers = active.get(client);
     if (!controllers) { controllers = new Set(); active.set(client, controllers); }
     controllers.add(controller);
-    let timer;
+    let timer, timedOut = false;
     const abort = () => controller.abort();
     if (signal?.aborted) controller.abort();
     else signal?.addEventListener('abort', abort, {once: true});
     try {
         return await Promise.race([
             new Promise((_, reject) => {
-                const rejected = () => reject(new NetworkFault('request-aborted'));
+                const rejected = () => reject(new NetworkFault(timedOut ? 'request-timeout' : 'request-aborted'));
                 if (controller.signal.aborted) rejected();
                 else controller.signal.addEventListener('abort', rejected, {once: true});
-                timer = setTimeout(() => controller.abort(), timeoutMs);
+                timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
             }),
             Promise.resolve().then(() => {
                 if (controller.signal.aborted) throw new NetworkFault('request-aborted');

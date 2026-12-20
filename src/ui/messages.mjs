@@ -1,6 +1,7 @@
 import {englishText} from '../l10n/translator.mjs';
 
 const CREATE_KEYS = Object.freeze({
+    'create-invalid-import': 'import-invalid',
     'create-invalid-label': 'create-error.create-invalid-label',
     'create-invalid-username': 'create-error.create-invalid-username',
     'create-invalid-password': 'create-error.create-invalid-password',

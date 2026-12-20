@@ -1,6 +1,7 @@
 import {createTranslator} from '../../src/l10n/translator.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {SessionCheckFailure} from '../../src/ap9/session-check.mjs';
 import {TotpPresenter} from '../../src/ap3/ui.mjs';
 import {timeSlot} from '../../src/ap3/totp.mjs';
 import {deferred, settle} from './helpers.mjs';
@@ -22,7 +23,7 @@ function setup({period = 30, now = 1000, verify = async () => true, calculate, e
             return calculate ? calculate(id, time) : {code: '123456', ...timeSlot(time, period)};
         }};
     const p = new TotpPresenter({t: createTranslator('de'), now: () => clock, isHidden: () => hidden, ensureAccounts,
-        verifySession: async () => { checks++; return verify(); },
+        verifySession: async current => { checks++; return verify(current); },
         writeClipboard: value => { copies++; return writeClipboard(value); },
         fatal: () => fatals++, notify: message => notifications.push(message),
         publish: next => { view = next; }});
@@ -171,10 +172,12 @@ test('Delayed successful response from previous slot cannot authorize the new sl
 
 test('Focus generation rejects a stale response and checks again', async t => {
     const first = deferred(), second = deferred();
-    let count = 0;
-    const f = setup({verify: () => ++count === 1 ? first.promise : second.promise});
+    const guards = [];
+    const f = setup({verify: current => guards.push(current) === 1 ? first.promise : second.promise});
     t.after(() => f.p.dispose());
+    assert.equal(guards[0](), true);
     f.p.focusChanged();
+    assert.equal(guards[0](), false, 'a replaced check may no longer retry');
     first.resolve(true);
     await settle();
     assert.equal(f.checks(), 2);
@@ -661,4 +664,107 @@ test('Locked render synchronously clears an already displayed code before any mi
     assert.deepEqual(f.view(), {state: 'locked', rows: [], notice: ''});
     f.p.copy('one');
     assert.equal(f.copies(), 0);
+});
+
+test('A focus change cannot suppress a rejected login, changed session or denied access', async t => {
+    for (const reason of ['unauthenticated', 'identity', 'denied']) {
+        const gate = deferred();
+        const f = setup({verify: () => gate.promise});
+        t.after(() => f.p.dispose());
+        f.p.focusChanged();
+        gate.reject(new SessionCheckFailure(reason));
+        await settle();
+        assert.equal(f.checks(), 1);
+        assert.equal(f.session.disposed, true);
+        assert.equal(f.fatals(), 1);
+        assert.equal(f.calculations(), 0);
+        assert.equal(f.copies(), 0);
+    }
+});
+
+test('Only a fresh proof can replace an obsolete technical failure or a prior vault decision', async t => {
+    for (const replace of [false, true]) {
+        const first = deferred(), next = deferred();
+        let calls = 0;
+        const f = setup({verify: () => ++calls === 1 ? first.promise : next.promise});
+        t.after(() => f.p.dispose());
+        if (replace) {
+            f.p.setSession({...f.session});
+            f.p.render(f.snapshot);
+        } else f.p.focusChanged();
+        first.reject(new SessionCheckFailure(replace ? 'identity' : 'timeout'));
+        await settle();
+        assert.equal(f.checks(), 2);
+        f.p.toggleCode('one');
+        f.p.copy('one');
+        assert.equal(f.code(), null);
+        assert.equal(f.copies(), 0);
+        assert.equal(f.calculations(), 0);
+        next.resolve(true);
+        await settle();
+        assert.equal(f.fatals(), 0);
+        assert.equal(f.code(), '••••••');
+    }
+});
+
+test('The presenter locks on a final technical failure without starting its own retry', async t => {
+    let calls = 0;
+    const f = setup({verify: async () => {
+        if (++calls > 1) throw new SessionCheckFailure('network');
+        return true;
+    }});
+    t.after(() => f.p.dispose());
+    await settle();
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '123456');
+    f.p.focusChanged();
+    assert.equal(f.code(), null);
+    await settle();
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    assert.equal(f.session.disposed, true);
+    assert.equal(f.checks(), 2);
+});
+
+test('A resume notification alone revokes a same-period code until a fresh proof succeeds', async t => {
+    const proof = deferred();
+    let calls = 0;
+    const f = setup({verify: () => ++calls === 1 ? true : proof.promise});
+    t.after(() => f.p.dispose());
+    await settle();
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '123456');
+    f.p.visibilityChanged();
+    assert.equal(f.code(), null);
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    proof.resolve(true);
+    await settle();
+    assert.equal(f.checks(), 2);
+    assert.equal(f.code(), '••••••');
+    assert.equal(f.copies(), 0);
+});
+
+test('Rapid focus changes leave only the last proof able to release codes', async t => {
+    const first = deferred(), last = deferred();
+    let calls = 0;
+    const f = setup({verify: () => ++calls === 1 ? first.promise : last.promise});
+    t.after(() => f.p.dispose());
+    for (let i = 0; i < 20; i++) {
+        f.p.invalidateCodes();
+        f.p.focusChanged();
+    }
+    assert.equal(f.checks(), 1);
+    first.resolve(true);
+    await settle();
+    assert.equal(f.checks(), 2);
+    assert.equal(f.calculations(), 0);
+    f.p.toggleCode('one');
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    last.resolve(true);
+    await settle();
+    assert.equal(f.calculations(), 1);
+    assert.equal(f.code(), '••••••');
+    assert.equal(f.checks(), 2);
 });

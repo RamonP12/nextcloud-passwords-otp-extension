@@ -1,3 +1,4 @@
+import {SessionCheckFailure} from '../ap9/session-check.mjs';
 import {otpListNotice} from '../ap2/view.mjs';
 import {searchOtpAccounts} from '../ap2/parser.mjs';
 import {timeSlot} from './totp.mjs';
@@ -141,27 +142,34 @@ export class TotpPresenter {
         this.#publish();
     }
 
-    #fail(message) {
+    #fail(message, failure, stage) {
         this.#reset();
         // Internal revocation is complete before any external callback. Even a
         // failing session cleanup must not prevent publication of the empty view.
         try { this.#session?.dispose?.(); }
         finally {
             try { this.#publish(); }
-            finally { this.fatal(message); }
+            finally { this.fatal(message, failure, stage); }
         }
     }
 
     visibilityChanged() {
         if (this.#disposed) return;
-        if (this.isHidden()) this.invalidateCodes();
-        else void this.refresh();
+        // A browser may resume with no earlier notification of suspension.
+        this.invalidateCodes();
+        if (!this.isHidden()) void this.refresh('return');
     }
 
     invalidateCodes() {
         if (this.#disposed) return;
         this.#checkedWindow = null;
         this.#checkedAt = -Infinity;
+        this.clearCodes();
+    }
+
+    // A dialog probe must remove codes without extending or restarting the verified slot.
+    clearCodes() {
+        if (this.#disposed) return;
         this.#guardGeneration++;
         this.#hideCodes();
     }
@@ -169,10 +177,10 @@ export class TotpPresenter {
     focusChanged() {
         if (this.#disposed) return;
         this.invalidateCodes();
-        void this.refresh();
+        void this.refresh('focus');
     }
 
-    async refresh() {
+    async refresh(stage = 'codes') {
         if (this.#disposed) return;
         if (this.#snapshot.state !== 'ready' || this.#session?.disposed || this.#session?.state !== 'ready') {
             this.#reset();
@@ -202,16 +210,24 @@ export class TotpPresenter {
             this.#hideCodes();
             if (this.#guardPending) return;
             this.#guardPending = true;
-            const guardEpoch = this.#epoch, guardGeneration = this.#guardGeneration;
-            let permitted = false;
-            try { permitted = (await this.verifySession()) === true; } catch (_) { /* fail closed */ }
+            const guardEpoch = this.#epoch, guardGeneration = this.#guardGeneration, owner = this.#session;
+            const current = () => guardEpoch === this.#epoch && guardGeneration === this.#guardGeneration;
+            let permitted = false, failure;
+            try { permitted = (await this.verifySession(current)) === true; }
+            catch (error) { if (error instanceof SessionCheckFailure) failure = error; }
             this.#guardPending = false;
             if (this.#disposed || this.#session?.disposed) return;
-            if (guardEpoch !== this.#epoch || guardGeneration !== this.#guardGeneration) {
+            // A later focus or render can supersede an inconclusive check,
+            // never an explicit revocation of this same vault session.
+            const revoked = owner === this.#session && failure && failure.outcome !== 'unverified';
+            if (!revoked && !current()) {
                 if (this.#snapshot.state === 'ready') void this.refresh();
                 return;
             }
-            if (!permitted) { this.#fail(this.t('session-invalid')); return; }
+            if (!permitted) {
+                this.#fail(this.t('check-failure.' + (failure?.reason ?? 'response')), failure, stage);
+                return;
+            }
             // Certify the START of the request, never a later slot reached while
             // awaiting HTTP. A boundary crossing therefore needs another guard.
             this.#checkedWindow = windowId;

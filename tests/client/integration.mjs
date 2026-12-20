@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {parseTotpLink} from '../../src/ap12/otpauth.mjs';
 import {OtpVaultSession} from '../../src/ap1/session.mjs';
 import {createClient,sodiumReady} from '../../src/ap1/upstream.js';
 import {synthetic,clone} from '../js/helpers.mjs';
 const root='https://cloud.local/index.php/apps/passwords/api/';
 globalThis.window={location:{origin:'https://cloud.local',href:'https://cloud.local/apps/passwords_otp/'}};
 const master='synthetic test master password';
-async function scenario({challenge=false,twoFactor=false,cse=false,create=false,rejectOpen=false,wrongMasterOnce=false,serverChallengeFailure=false,rateLimitBeforeCreate=false,expireBeforeCreate=null,hashLength=40}={}){
+async function scenario({challenge=false,twoFactor=false,cse=false,create=false,importLink=false,rejectOpen=false,wrongMasterOnce=false,serverChallengeFailure=false,rateLimitBeforeCreate=false,expireBeforeCreate=null,hashLength=40}={}){
  await sodiumReady();const previous=globalThis.fetch,seen=[],records=[];let encryption,exportedKeychain;
  // Mock the real API authorization state. A challenge is required only until
  // session/open succeeds, not on every later session/request probe.
@@ -108,7 +109,17 @@ async function scenario({challenge=false,twoFactor=false,cse=false,create=false,
     assert.equal(session.disposed,true);
     return;
    }
-   const created=await session.createNewOtp(synthetic(),{verifySession:async()=>true});
+   const form = synthetic();
+   if (importLink) {
+    const link = 'otpauth://totp/Example:test@example.invalid?algorithm=SHA256&digits=8&period=45&secret=' + form.secret;
+    Object.assign(form, parseTotpLink(link), {importConfirmed:true});
+   }
+   const created=await session.createNewOtp(form,{verifySession:async()=>true});
+   if (importLink) {
+    const account = created.snapshot.otpAccounts.find(item => item.id === created.id);
+    assert.deepEqual([account.issuer, account.accountName, account.algorithm, account.digits, account.period],
+     ['Example', form.username, 'sha256', 8, 45]);
+   }
    assert.equal(created.id,'created');assert.equal(created.snapshot.otpCount,cse?2:1);
    assert.deepEqual(records.slice(0,before.length),before);
    assert.equal(seen.filter(x=>x.path==='1.0/password/create').length,1);
@@ -119,6 +130,7 @@ async function scenario({challenge=false,twoFactor=false,cse=false,create=false,
  }finally{session.dispose();globalThis.fetch=previous;}
 }
 for(const config of [{},{challenge:true},{twoFactor:true},{challenge:true,twoFactor:true},{challenge:true,cse:true},
+ {challenge:true,cse:true,create:true,importLink:true},
  {create:true},{challenge:true,cse:true,create:true},{challenge:true,twoFactor:true,cse:true,create:true},
  {challenge:true,cse:true,create:true,expireBeforeCreate:'challenge'},
  {challenge:true,twoFactor:true,cse:true,create:true,expireBeforeCreate:'challenge'},

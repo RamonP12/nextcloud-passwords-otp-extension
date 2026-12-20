@@ -1,5 +1,9 @@
 # Compatibility and supported scope
 
+## Development build 1.2.1-dev
+
+The [single-tab guard](USER_GUIDE.md#one-active-otp-tab) requires HTTPS and access to the browser's Web Locks API. A missing or restricted API prevents vault startup. Close tabs running the earlier build before testing an upgrade, since those pages do not request the reservation.
+
 ## Current published version 1.2.0
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.

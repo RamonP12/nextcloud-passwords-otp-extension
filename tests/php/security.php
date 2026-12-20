@@ -44,7 +44,10 @@ namespace {
  function check(bool $value,string $label):void {global $passed;if(!$value)throw new \RuntimeException('FAIL: '.$label);++$passed;}
  function fixture():array {
   $request=new class implements \OCP\IRequest {public string $protocol='https';public string $header='';public function getServerProtocol(){return $this->protocol;}public function getHeader($name){return $this->header;}};
-  $session=new class implements \OCP\ISession {public string $id='synthetic-session';public function getId(){return $this->id;}};
+  $session=new class implements \OCP\ISession {
+   public string $id='synthetic-session'; public bool $fail=false;
+   public function getId(){if($this->fail)throw new \RuntimeException('PRIVATE');return $this->id;}
+  };
   $users=new class implements \OCP\IUserSession {public bool $enabled=true;public function getUser(){return $this->enabled?new class {public function getUID(){return 'synthetic';}}:null;}};
   static $metadataPath = null;
   if ($metadataPath === null) {
@@ -119,7 +122,24 @@ namespace {
  check($f['controller']->sessionStatus()->status===403,'no HTTP status');
  $f['controller']->index();check($f['initial']->state['status']==='unavailable','no HTTP HTML credentials');
  check($f['helper']->calls===0,'HTTP never acquires token');
- $f=fixture();$f['session']->id='';check($f['controller']->sessionStatus()->status===403,'empty session refused');
+ // A missing login, a policy rejection and an unavailable proof are distinct.
+ foreach (['users'=>401,'apps'=>403,'impersonating'=>403,'uid'=>403,
+           'missing-environment'=>503,'empty-session'=>503,'exception'=>503] as $case=>$code) {
+  $f=fixture();
+  if($case==='users'||$case==='apps')$f[$case]->enabled=false;
+  elseif($case==='impersonating')$f['environment']->impersonating=true;
+  elseif($case==='uid')$f['environment']->uid='other';
+  elseif($case==='missing-environment')unset(Server::$services[EnvironmentService::class]);
+  elseif($case==='empty-session')$f['session']->id='';
+  else $f['session']->fail=true;
+  $status=$f['controller']->sessionStatus();
+  $data=match ($code) {401=>['authenticated'=>false],403=>['status'=>'denied'],503=>['status'=>'unavailable']};
+  check($status->status===$code && $status->data===$data,'minimal session decision '.$case);
+  check($status->headers['Cache-Control']==='private, no-store, max-age=0','session denial no-store '.$case);
+  check($f['helper']->calls===0,'session check never acquires token '.$case);
+  $f['request']->header=$fingerprint;
+  check($f['controller']->bootstrap()->status===403 && $f['helper']->calls===0,'failed proof blocks bootstrap '.$case);
+ }
  $f=fixture();$f['urls']->fail=true;$f['controller']->index();check($f['initial']->state['status']==='unavailable','route exception sanitized');
  $f=fixture();$f['apps']->enabled=false;
  check($f['adapter']->currentValidUid()===null,'user outside Passwords group cannot authenticate');
@@ -135,7 +155,8 @@ namespace {
   check($f['adapter']->acquire()['status']==='unavailable'&&$f['helper']->calls===0,'global dependency never resolves token '.$case);
   $f['controller']->index();
   check($f['initial']->state['status']==='unavailable','global dependency blocks initial state '.$case);
-  check($f['controller']->sessionStatus()->status===403,'global dependency denies session status '.$case);
+  $status=$f['controller']->sessionStatus();
+  check($status->status===503 && $status->data===['status'=>'unavailable'],'dependency loss never asserts logout '.$case);
   check($f['controller']->bootstrap()->status===403,'global dependency denies bootstrap '.$case);
   check($f['apps']->otpEnabled&&$f['apps']->disableCalls===0,'global dependency never changes enablement '.$case);
   $f['apps']->globalEnabled=true;$f['apps']->installed=$f['apps']->disk='2026.11.21';
