@@ -82,11 +82,14 @@ const reload = () => window.location.reload();
             <div class="passwords-otp-panel">
                 <header class="passwords-otp-header">
                     <h1>Passwords OTP Generator</h1>
-                    <p class="passwords-otp-secondary">{{ t('description') }}</p>
+                    <p v-if="state.mode !== 'blocked'" class="passwords-otp-secondary">{{ t('description') }}</p>
                 </header>
                 <div id="passwords-otp-ap1-status" :role="state.statusType === 'error' ? 'alert' : 'status'"
                     :aria-live="state.statusType === 'error' ? 'assertive' : 'polite'">
-                    <NcNoteCard :type="state.statusType">{{ state.status }}</NcNoteCard>
+                    <NcNoteCard :type="state.statusType">
+                        <strong v-if="state.mode === 'blocked'">{{ t('tab-title') }} </strong>
+                        {{ state.status }}
+                    </NcNoteCard>
                 </div>
                 <details v-if="state.diagnostic" id="passwords-otp-diagnostic">
                     <summary>{{ t('check-details') }}</summary>
@@ -114,7 +117,7 @@ const reload = () => window.location.reload();
                 <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :focused="state.focused" :scrub-revision="scrubRevision"
                     @filter="controller.filter" @copy="controller.copy" @toggle-code="controller.toggleCode" />
                 <NcButton v-if="state.canReload" id="passwords-otp-ap1-reload" variant="primary"
-                    @click="reload">{{ t('reload') }}</NcButton>
+                    @click="reload">{{ t(state.mode === 'blocked' ? 'tab-retry' : 'reload') }}</NcButton>
             </div>
         </NcAppContent>
         <OtpCreateDialog v-if="state.createOpen" ref="createDialog" :t="t" :locale="locale" :busy="state.createBusy" :refreshing="state.refreshing" :error="state.createError"

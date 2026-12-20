@@ -4,6 +4,7 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ## [Unreleased]
 
+- [Limit the OTP app to one active tab](docs/USER_GUIDE.md#one-active-otp-tab) per Nextcloud installation in a browser profile. Additional tabs stop before session checks or credential requests and offer an explicit retry. Browsers without Web Locks keep the vault closed.
 - [Pause OTP codes when the window loses focus](docs/USER_GUIDE.md#window-and-tab-changes). Clear secret inputs when the tab becomes hidden or freezes. Check inactivity and account age before restoring masked codes on return.
 - [Retry a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) once after a connection failure or timeout while the tab is visible. Codes stay hidden until verification succeeds. Saving an entry still sends at most one create request.
 - [Review and import a TOTP setup link](docs/USER_GUIDE.md#import-a-totp-link) locally in the new-entry dialog. Preserve the issuer, account, secret, algorithm, digits and period through encryption and readback. Require explicit review and keep the existing short-key warning.

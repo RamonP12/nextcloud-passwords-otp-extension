@@ -5,6 +5,7 @@ import {makeSessionCheck, mayRetrySessionCheck, SessionCheckFailure} from '../ap
 import {TotpPresenter} from '../ap3/ui.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from './messages.mjs';
 import {englishText} from '../l10n/translator.mjs';
+import {reserveOtpTab} from './tab-lock.mjs';
 
 const LIST_LIFETIME_MS = 60_000;
 const BACKGROUND_LIMIT_MS = 30_000;
@@ -19,9 +20,11 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     createClient, sodiumReady, publish = () => {}, clear = () => {}, focus = () => {}, t = englishText,
     createSession = client => new OtpVaultSession(client, {now}),
     createPresenter = options => new TotpPresenter(options),
-    bootstrap = loadBootstrap, checkSession = makeSessionCheck, now = Date.now} = {}) {
+    bootstrap = loadBootstrap, checkSession = makeSessionCheck, reserveTab = reserveOtpTab, now = Date.now} = {}) {
     let session = null, presenter = null, started = false, ended = false, pageHidden = false;
     const pageAbort = new AbortController();
+    // Locking the vault aborts requests but keeps this document's reservation.
+    const tabLifetime = new AbortController();
     let state = {mode: 'loading', focused: doc.hasFocus?.() !== false, status: t('checking-session'), statusType: 'info',
         diagnostic: '', snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
         canReload: false, refreshing: false, unlockBusy: false, unlockError: '', createOpening: false,
@@ -227,6 +230,18 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 fail(t('integration-unavailable'));
                 return;
             }
+            const reservation = await reserveTab(config.bootstrapUrl, pageUrl, tabLifetime.signal,
+                () => fail(t(state.createBusy ? 'inactive-create' : 'tab-lost'), true));
+            if (ended || pageHidden) return;
+            if (reservation === 'busy') {
+                ended = true;
+                update({mode: 'blocked', status: t('tab-busy'), statusType: 'warning', canReload: true});
+                return;
+            }
+            if (reservation !== 'held') {
+                fail(t('tab-unavailable'));
+                return;
+            }
             checkNextcloud = checkSession(config, pageUrl, fetcher, {signal: pageAbort.signal});
             presenter = createPresenter({verifySession, ensureAccounts, now, t, isHidden: hidden,
                 publish: otp => {
@@ -370,7 +385,8 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             finally {
                 // Local invalidation occurs synchronously inside close(); the
                 // network revocation remains best effort during navigation.
-                closeSession();
+                try { closeSession(); }
+                finally { tabLifetime.abort(); }
             }
         }
     }

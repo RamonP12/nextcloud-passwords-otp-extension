@@ -101,6 +101,7 @@ function fixture(options = {}) {
         },
     };
     const controller = createOtpController({config, t: german, now: options.now, pageUrl: 'https://fixture.invalid/apps/passwords_otp/',
+        reserveTab: options.reserveTab ?? (async () => 'held'),
         doc, fetcher: () => { throw new Error('network must be injected'); },
         publish: next => { state = next; publications.push(next); },
         clear: instruction => { clears.push(instruction); options.clear?.(instruction); },
@@ -1134,4 +1135,81 @@ test('Resume checks inactivity before any refresh, even if timers were suspended
     assert.equal(f.count('close'), 1);
     assert.equal(f.count('refresh'), 0);
     assert.equal(f.count('verify'), 3);
+});
+
+test('A busy or unsupported tab cannot make requests, initialize a presenter or auto-retry on focus', async () => {
+    for (const result of ['busy', 'unavailable']) {
+        let requests = 0;
+        const f = fixture({reserveTab: async () => { requests++; return result; }});
+        await f.controller.start();
+        f.controller.focusChanged();
+        f.controller.visibilityChanged();
+        f.controller.resume();
+        await f.controller.start();
+        assert.equal(requests, 1);
+        assert.deepEqual(f.calls, []);
+        assert.equal(f.state().mode, result === 'busy' ? 'blocked' : 'locked');
+        assert.equal(f.state().status, german(result === 'busy' ? 'tab-busy' : 'tab-unavailable'));
+        assert.equal(f.state().canReload, true);
+        f.controller.pageHide();
+    }
+});
+
+test('Document exit and render failure prevent a delayed grant from bootstrapping', async () => {
+    for (const stop of ['pageHide', 'fail']) {
+        const gate = deferred();
+        const f = fixture({reserveTab: () => gate.promise});
+        const start = f.controller.start();
+        f.controller[stop]();
+        gate.resolve('held');
+        await start;
+        assert.equal(f.state().mode, 'locked');
+        assert.deepEqual(f.calls, []);
+        f.controller.pageHide();
+    }
+});
+
+test('The tab survives suspension and vault lock, then releases only after local cleanup on exit', async () => {
+    let life;
+    const events = [];
+    const f = fixture({reserveTab: async (_url, _page, signal) => {
+        life = signal;
+        life.addEventListener('abort', () => events.push('release'));
+        return 'held';
+    }, clear: event => { if (event.lock) events.push('clear'); }});
+    await f.ready();
+    f.controller.freeze();
+    assert.equal(life.aborted, false);
+    f.controller.resume();
+    f.controller.lock();
+    assert.equal(life.aborted, false);
+    f.controller.pageHide();
+    f.controller.pageShow({persisted: true});
+    await f.controller.start();
+    assert.deepEqual(events.slice(0, 3), ['clear', 'clear', 'release']);
+    assert.equal(f.count('bootstrap'), 1);
+    assert.equal(f.state().mode, 'locked');
+});
+
+test('Unexpected loss stops a live vault and preserves the warning during an unconfirmed save', async () => {
+    for (const saving of [false, true]) {
+        let lose;
+        const gate = deferred();
+        const f = fixture({reserveTab: async (_url, _page, _signal, onLost) => {
+            lose = onLost;
+            return 'held';
+        }, create: () => gate.promise});
+        await f.ready();
+        if (saving) await f.controller.openCreate();
+        const pending = saving && f.controller.create(values());
+        lose();
+        assert.equal(f.state().mode, 'locked');
+        assert.equal(f.state().otp.rows.length, 0);
+        assert.equal(f.count('close'), 1);
+        gate.resolve({snapshot: snapshot(), id: 'new'});
+        await pending;
+        assert.equal(f.state().status, german(saving ? 'inactive-create' : 'tab-lost'));
+        assert.equal(f.count('create'), Number(saving));
+        f.controller.pageHide();
+    }
 });

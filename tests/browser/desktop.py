@@ -595,6 +595,8 @@ def main():
         passed('vault-idle-timer-trusted-activity-clears-dialog-and-codes')
         from import_and_diagnostics import run_cases as run_import_cases
         run_import_cases(browser, passed)
+        from single_tab import run_cases as run_tab_cases
+        run_tab_cases(browser, passed)
         from session_retry import run_cases as run_retry_cases
         run_retry_cases(browser, passed)
         from localization import run_cases as run_localization_cases

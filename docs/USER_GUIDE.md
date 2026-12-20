@@ -14,6 +14,16 @@ Users need access to both apps. Published 1.1.3 requires Passwords **2026.11.20*
 
 The interface cannot revoke a code already copied to another application. Normal session/window checks remain active. See [dependency lifecycle](DEPENDENCY_LIFECYCLE.md) for detection timing and administrator recovery.
 
+## One active OTP tab
+
+**1.2.1-dev, unreleased.** Open the OTP app once per Nextcloud installation in your browser profile. A second tab or window shows **OTP-App bereits geöffnet** (**OTP app already open**). It loads no accounts and cannot unlock the vault. Other Nextcloud apps remain available.
+
+- To keep working, switch to the first OTP tab. Check other browser windows if you cannot find it.
+- To move to this tab, close the first one or navigate away from the OTP app there. Choose **Erneut versuchen** (**Try again**) here. The page reloads, checks your current Nextcloud login and requests any required vault authentication. A blocked page never takes over automatically when the first tab closes.
+- Switching tabs, locking the vault and reaching its inactivity timeout all keep the first tab reserved. If the browser discards that page, it must compete for the reservation again when reloaded.
+
+Open the app over HTTPS in a browser that allows Web Locks. If the browser cannot reserve a tab, the vault stays closed. Other browser profiles, private sessions, devices and separate server addresses have independent reservations. Sign out of Nextcloud on shared devices.
+
 ## View and copy codes
 
 1. Sign in to Nextcloud and open the OTP app.

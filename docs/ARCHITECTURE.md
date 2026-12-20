@@ -58,6 +58,14 @@ Vue batches DOM updates. `clearSensitiveDom()` therefore synchronously erases di
 - `src/ap9/session-check.mjs` returns true only for a matching authenticated session. It classifies a failed proof with a fixed reason and an optional numeric HTTP status. The controller adds an allowlisted stage and shows the resulting line only on the locked page. It retains no raw response, fingerprint, URL, account, token or exception in the diagnostic. Each GET has a five-second deadline that includes reading the response body.
 - The create path records a failed session check only for the current attempt. It waits for the domain to determine whether the POST may have reached Passwords before presenting a failure. An ambiguous write retains the warning and blocks a second submission.
 
+### One active OTP tab
+
+Before the first session check, credential bootstrap or Passwords client construction, the controller calls `src/ui/tab-lock.mjs`. It requests an exclusive [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) with `ifAvailable: true`. Simultaneous starts compete in the browser. A blocked page never queues, polls or takes over automatically. The retry button reloads the page and repeats the normal startup checks. Missing or restricted Web Locks stop startup.
+
+The browser scopes locks to its storage partition and origin. The public name uses a fixed app prefix and the installation path from the validated bootstrap URL, normalizing the optional `index.php`. It contains no user ID, fingerprint, credentials, query or fragment. All logins at that installation in the same partition contend for one reservation. Other origins, devices and profiles remain independent. This coordinates cooperating app pages. Nextcloud and Passwords still enforce access.
+
+The lock callback remains pending across blur, freeze, manual vault lock and inactivity. A separate document lifetime ends on page exit or unmount after local cleanup, without waiting for remote revocation. The browser can also release the lock when a document is destroyed. A history restore stays locked until reload. A late grant cannot restart a stopped controller. Unexpected lock loss terminates the active vault and preserves the warning for a possibly submitted save.
+
 ### Session status decisions
 
 The development build checks the user and Passwords prerequisites once per session-status request. The check never acquires an API token. The controller returns only the public result below and keeps the adapter's internal reasons private.

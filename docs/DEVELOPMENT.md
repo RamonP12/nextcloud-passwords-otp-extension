@@ -50,6 +50,8 @@ To check the same production-bundle suite in Firefox, install the matching brows
 
 The desktop suite includes the lifecycle regressions in `tests/browser/lifecycle.py` and verifies that JS/CSS do not change during the run.
 
+[The single-tab suite](../tests/browser/single_tab.py) opens multiple compiled OTP pages in one browser context using native Web Locks. It checks which page makes requests, races two starts, verifies explicit retry after close and checks a separate context. It also covers manual lock, history restoration, missing browser support and rejected or changed sessions. The HTTP responses are synthetic.
+
 For Chromium, [the background suite](../tests/browser/background.mjs) launches a second isolated browser with a temporary profile. It uses the browser's private debugging pipe and replays only the synthetic startup responses. This avoids Playwright 1.66 forcing every tab to keep focus. Full Chrome switches between the compiled app and a blank tab and checks the browser's trusted focus and visibility events. The standalone headless shell has no tab strip and reports a separate freeze/resume case instead. Both use synthetic responses, clipboard and elapsed time. Neither exercises physical computer sleep or logout on an installed server.
 
 For an installed server, follow [the real Nextcloud integration instructions](../tests/integration/README.md) with a disposable HTTPS fixture and private test credentials.
