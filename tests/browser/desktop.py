@@ -53,8 +53,8 @@ def record(identifier='seed', title='Fixture account', issuer='Fixture'):
 
 class Fixture:
     def __init__(self, browser, *, theme='light', width=1280, height=900, direction='ltr', auth=False, records=None, clock=TIME,
-                 locale='de-CH', expected_language='de', preferences=None, shell_language='de', idle_settings=None, virtual_time=False):
-        self.context = browser.new_context(viewport={'width': width, 'height': height},
+                 locale='de-CH', expected_language='de', preferences=None, shell_language='de', idle_settings=None, virtual_time=False, context=None):
+        self.context = context or browser.new_context(viewport={'width': width, 'height': height},
                                           color_scheme='dark' if theme == 'dark' else 'light', locale=locale)
         self.active = True
         self.expired = False
@@ -70,6 +70,8 @@ class Fixture:
         self.calls = []
         self.errors = []
         self.page = self.context.new_page()
+        if context is not None:
+            self.page.bring_to_front()
         if virtual_time:
             self.page.clock.install()
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
@@ -576,6 +578,9 @@ def main():
         from lifecycle import run_cases
         results.extend(run_cases(browser))
         browser.close()
+        if args.browser == 'chromium':
+            from background import run_native
+            run_native(p, executable, passed)
     assert {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in asset_hashes} == asset_hashes, \
         'Compiled assets changed during the browser run; rebuild and rerun the suite'
     report = {'scope': 'Production compiled Vue assets, real pinned client/libsodium/browser WebCrypto; synthetic HTTPS API/shell/clipboard only',

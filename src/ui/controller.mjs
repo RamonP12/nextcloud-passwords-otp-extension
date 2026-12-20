@@ -22,18 +22,22 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     bootstrap = loadBootstrap, checkSession = makeSessionCheck, now = Date.now} = {}) {
     let session = null, presenter = null, started = false, ended = false, pageHidden = false;
     const pageAbort = new AbortController();
-    let state = {mode: 'loading', status: t('checking-session'), statusType: 'info',
+    let state = {mode: 'loading', focused: doc.hasFocus?.() !== false, status: t('checking-session'), statusType: 'info',
         diagnostic: '', snapshot: null, otp: {state: 'locked', rows: [], notice: ''}, query: '', feedback: '',
         canReload: false, refreshing: false, unlockBusy: false, unlockError: '', createOpening: false,
         createOpen: false, createBusy: false, createError: '', createBlocked: false};
     let checkNextcloud = async () => false;
     let idlePolicy = null, idleTimer, lastActivity;
-    let hiddenAt = null, refreshOnReturn = false, visibilityEpoch = 0;
+    let hiddenAt = doc.hidden ? now() : null, refreshOnReturn = false, visibilityEpoch = 0;
+    let frozen = false;
+    // Browsers may deliver focus before visibilitychange. Do not release
+    // codes until the return has accounted for the entire hidden interval.
+    const hidden = () => doc.hidden || frozen || hiddenAt !== null || pageHidden;
     // Retry just this GET. Its caller can be in the middle of a one-use save.
     async function verifySession(isCurrent = () => true) {
         if (!checkIdle()) return false;
-        const owner = session, epoch = visibilityEpoch, startedVisible = !doc.hidden;
-        const retryCurrent = () => startedVisible && !doc.hidden && epoch === visibilityEpoch
+        const owner = session, epoch = visibilityEpoch, startedVisible = !hidden();
+        const retryCurrent = () => startedVisible && !hidden() && epoch === visibilityEpoch
             && owner === session && isCurrent();
         let retryCause;
         for (let attempt = 1; ; attempt++) {
@@ -163,19 +167,20 @@ export function createOtpController({config, pageUrl, doc, fetcher,
     // Called synchronously on the presenter's clock, on resume, after signing
     // and before copying. A throttled timer must never grant extra copy time.
     function ensureAccounts() {
-        if (!ready() || doc.hidden || state.refreshing || state.createBusy || state.createOpening) return false;
-        if (!refreshOnReturn && freshList()) return true;
+        if (!ready() || hidden() || state.refreshing || state.createBusy || state.createOpening) return false;
+        // A visible, unfocused window still tracks revocations every minute.
+        if (!refreshOnReturn && freshList()) return state.focused;
         void refreshAccounts(false);
         return false;
     }
     async function refreshAccounts(manual) {
-        if (doc.hidden || state.refreshing || state.createBusy || state.createOpening
+        if (hidden() || state.refreshing || state.createBusy || state.createOpening
                 || !ready(manual ? 'passwords' : undefined)) return;
         try {
             update({refreshing: true, feedback: ''});
             presenter.invalidateCodes();
             await requireSession(manual ? 'refresh' : 'auto-refresh');
-            if (doc.hidden) {
+            if (hidden()) {
                 refreshOnReturn = true;
                 update({refreshing: false});
                 return;
@@ -223,7 +228,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 return;
             }
             checkNextcloud = checkSession(config, pageUrl, fetcher, {signal: pageAbort.signal});
-            presenter = createPresenter({verifySession, ensureAccounts, now, t, isHidden: () => doc.hidden || pageHidden,
+            presenter = createPresenter({verifySession, ensureAccounts, now, t, isHidden: hidden,
                 publish: otp => {
                     if (ended || pageHidden || (idlePolicy && !checkIdle())) return;
                     const nextRows = new Map(otp.rows.map(row => [row.account.id, row]));
@@ -376,27 +381,40 @@ export function createOtpController({config, pageUrl, doc, fetcher,
             lockUi(t('session-ended'));
         }
     }
+    function visibilityChanged() {
+        if (!checkIdle()) return;
+        if (doc.hidden || frozen) {
+            if (hiddenAt === null) visibilityEpoch++;
+            hiddenAt ??= now();
+            clear({inputs: true, codes: true, background: true});
+        } else if (hiddenAt !== null) {
+            const elapsed = now() - hiddenAt;
+            if (elapsed < 0 || elapsed >= BACKGROUND_LIMIT_MS) refreshOnReturn = true;
+            hiddenAt = null;
+            update({focused: doc.hasFocus?.() ?? state.focused, feedback: ''});
+        }
+        presenter?.visibilityChanged();
+    }
+    function focusLost() {
+        if (!checkIdle()) return;
+        // A window switch alone must not erase an unfinished form.
+        presenter?.invalidateCodes();
+        update({focused: false, feedback: ''});
+    }
+    function focusChanged() {
+        if (!checkIdle()) return;
+        update({focused: true, feedback: ''});
+        presenter?.focusChanged();
+    }
     return {
         activity: () => checkIdle('input'),
         start, unlock, lock, openCreate, closeCreate, create, filter, pageHide, pageShow,
-        conceal: () => presenter?.conceal(),
+        focusLost, focusChanged, visibilityChanged,
+        freeze: () => { frozen = true; visibilityChanged(); },
+        resume: () => { frozen = false; visibilityChanged(); },
         toggleCode: id => { if (ready() && !state.createOpen && !state.createOpening) presenter.toggleCode(id); },
         refresh: () => refreshAccounts(true),
         copy: id => { if (ready() && !state.createOpen && !state.createOpening) presenter.copy(id); },
-        visibilityChanged: () => {
-            if (!checkIdle()) return;
-            if (doc.hidden) {
-                visibilityEpoch++;
-                hiddenAt ??= now();
-                clear({inputs: true, codes: true, background: true});
-            } else if (hiddenAt !== null) {
-                const elapsed = now() - hiddenAt;
-                if (elapsed < 0 || elapsed >= BACKGROUND_LIMIT_MS) refreshOnReturn = true;
-                hiddenAt = null;
-            }
-            presenter?.visibilityChanged();
-        },
-        focusChanged: () => { if (checkIdle()) presenter?.focusChanged(); },
         fail: () => fail(t('interface-failed')),
     };
 }

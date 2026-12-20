@@ -24,6 +24,8 @@
     "check-failure.server": "The server reported an error during the session check. The vault has been locked. Reload the page later.",
     "checking-session": "Checking session…",
     "code-checking": "Checking…",
+    "code-paused": "Paused",
+    "copy-after-focus": "Return to this window to show or copy codes.",
     "copy-after-check": "Checking your session. You can copy the code as soon as it reappears.",
     "configuration": "TOTP · {algorithm} · {digits} digits",
     "configured-factor-unsupported": "The configured two-factor authentication provider is unsupported.",

@@ -633,9 +633,11 @@ test('Background clears input and code DOM before delegating the visibility even
     assert.equal(f.calls.at(-1), 'visibility');
     assert.equal(f.presenterOptions().isHidden(), true);
     f.doc.hidden = false;
-    assert.equal(f.presenterOptions().isHidden(), false);
     f.controller.focusChanged();
     assert.equal(f.calls.at(-1), 'focus');
+    assert.equal(f.presenterOptions().isHidden(), true, 'early focus must wait for visibility bookkeeping');
+    f.controller.visibilityChanged();
+    assert.equal(f.presenterOptions().isHidden(), false);
     f.controller.pageHide();
 });
 
@@ -673,7 +675,7 @@ test('Synchronous DOM erasure is restricted to the app and dialog portal', () =>
         const selectors = {
             'input[data-otp-secret]': [{value: 'SYNTHETIC-SECRET'}],
             '.passwords-otp-ap3__code': [{textContent: '001234', disabled: false}],
-            '.passwords-otp-ap3__copy': [{disabled: false}],
+            '.passwords-otp-ap3__copy, .passwords-otp-reveal': [{disabled: false}, {disabled: false}],
             '.passwords-otp-ap3__progress': [{value: 29}],
             '[data-otp-protected]': [{hidden: false}],
         };
@@ -686,7 +688,7 @@ test('Synchronous DOM erasure is restricted to the app and dialog portal', () =>
         assert.equal(current.selectors['input[data-otp-secret]'][0].value, '');
         assert.equal(current.selectors['.passwords-otp-ap3__code'][0].textContent, '—');
         assert.equal(current.selectors['.passwords-otp-ap3__code'][0].disabled, true);
-        assert.equal(current.selectors['.passwords-otp-ap3__copy'][0].disabled, true);
+        assert.ok(current.selectors['.passwords-otp-ap3__copy, .passwords-otp-reveal'].every(b => b.disabled));
         assert.equal(current.selectors['.passwords-otp-ap3__progress'][0].value, 0);
         assert.equal(current.selectors['[data-otp-protected]'][0].hidden, true);
     }
@@ -1070,4 +1072,66 @@ test('An in-flight refresh retry cannot revive the vault or fetch a list after i
         if (cause === 'pagehide') assert.equal(f.state().status, german('session-ended'));
         f.controller.pageHide();
     }
+});
+
+test('Window blur revokes codes without clearing form inputs or stopping visible list refreshes', async t => {
+    let now = 0;
+    const f = fixture({now: () => now});
+    t.after(() => f.controller.pageHide());
+    await f.ready();
+    const {ensureAccounts} = f.presenterOptions();
+    const before = f.clears.length;
+    f.controller.focusLost();
+    assert.equal(f.state().otp.rows[0].code, null);
+    assert.equal(f.clears.slice(before).some(item => item.inputs), false);
+    assert.equal(ensureAccounts(), false);
+    now = 60000;
+    assert.equal(ensureAccounts(), false);
+    await settle();
+    assert.equal(f.count('refresh'), 1);
+    assert.equal(ensureAccounts(), false, 'a fresh list cannot grant access while unfocused');
+    f.controller.focusChanged();
+    assert.equal(ensureAccounts(), true);
+    assert.equal(f.calls.at(-1), 'focus');
+});
+
+test('The full hidden interval counts even across freeze, early focus and repeated visibility events', async t => {
+    for (const duration of [29999, 30000]) {
+        let now = 1000;
+        const f = fixture({now: () => now});
+        t.after(() => f.controller.pageHide());
+        await f.ready();
+        const {ensureAccounts, isHidden} = f.presenterOptions();
+        f.doc.hidden = true;
+        f.controller.visibilityChanged();
+        now += 20000;
+        f.controller.freeze();
+        f.doc.hidden = false;
+        f.controller.focusChanged();
+        f.controller.visibilityChanged();
+        assert.ok(isHidden());
+        assert.equal(ensureAccounts(), false);
+        now = 1000 + duration;
+        f.controller.resume();
+        assert.equal(isHidden(), false);
+        assert.equal(ensureAccounts(), duration < 30000);
+        await settle();
+        assert.equal(f.count('refresh'), Number(duration >= 30000));
+    }
+});
+
+test('Resume checks inactivity before any refresh, even if timers were suspended', async () => {
+    let now = 0;
+    const f = fixture({now: () => now, initialFields: {idlePolicy: {lifetimeMs: 60000, requestsOnly: false}}});
+    await f.ready();
+    f.controller.freeze();
+    assert.deepEqual(f.clears.at(-1), {inputs: true, codes: true, background: true});
+    assert.equal(f.presenterOptions().ensureAccounts(), false);
+    now = 60000;
+    f.controller.resume();
+    f.controller.focusChanged();
+    assert.equal(f.state().status, german('inactive'));
+    assert.equal(f.count('close'), 1);
+    assert.equal(f.count('refresh'), 0);
+    assert.equal(f.count('verify'), 3);
 });

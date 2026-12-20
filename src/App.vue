@@ -53,8 +53,10 @@ const returning = event => controller.pageShow(event);
 onMounted(() => {
     for (const name of activityEvents) document.addEventListener(name, activity, true);
     document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('freeze', controller.freeze);
+    document.addEventListener('resume', controller.resume);
     window.addEventListener('focus', focused);
-    window.addEventListener('blur', controller.conceal);
+    window.addEventListener('blur', controller.focusLost);
     window.addEventListener('pagehide', leaving);
     window.addEventListener('pageshow', returning);
     void controller.start();
@@ -63,8 +65,10 @@ onBeforeUnmount(() => {
     for (const name of activityEvents) document.removeEventListener(name, activity, true);
     controller.pageHide();
     document.removeEventListener('visibilitychange', visibility);
+    document.removeEventListener('freeze', controller.freeze);
+    document.removeEventListener('resume', controller.resume);
     window.removeEventListener('focus', focused);
-    window.removeEventListener('blur', controller.conceal);
+    window.removeEventListener('blur', controller.focusLost);
     window.removeEventListener('pagehide', leaving);
     window.removeEventListener('pageshow', returning);
 });
@@ -107,7 +111,7 @@ const reload = () => window.location.reload();
                     </div>
                     <p id="passwords-otp-ap12-help" class="passwords-otp-secondary">{{ t('add-entry-help') }}</p>
                 </div>
-                <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :scrub-revision="scrubRevision"
+                <OtpAccountList v-if="state.mode === 'ready'" :t="t" :view="state.otp" :query="state.query" :feedback="state.feedback" :focused="state.focused" :scrub-revision="scrubRevision"
                     @filter="controller.filter" @copy="controller.copy" @toggle-code="controller.toggleCode" />
                 <NcButton v-if="state.canReload" id="passwords-otp-ap1-reload" variant="primary"
                     @click="reload">{{ t('reload') }}</NcButton>

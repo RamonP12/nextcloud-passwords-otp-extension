@@ -4,6 +4,7 @@ All notable changes to the publicly maintained project are documented here. The 
 
 ## [Unreleased]
 
+- [Pause OTP codes when the window loses focus](docs/USER_GUIDE.md#window-and-tab-changes). Clear secret inputs when the tab becomes hidden or freezes. Check inactivity and account age before restoring masked codes on return.
 - [Retry a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) once after a connection failure or timeout while the tab is visible. Codes stay hidden until verification succeeds. Saving an entry still sends at most one create request.
 - [Review and import a TOTP setup link](docs/USER_GUIDE.md#import-a-totp-link) locally in the new-entry dialog. Preserve the issuer, account, secret, algorithm, digits and period through encryption and readback. Require explicit review and keep the existing short-key warning.
 - Separate a missing Nextcloud login, denied access and an unavailable check in the [session-status endpoint](docs/ARCHITECTURE.md#session-status-decisions). A focus change cannot override a confirmed session change or access denial for the current vault.

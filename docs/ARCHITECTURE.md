@@ -79,6 +79,12 @@ The controller waits 250 ms and rechecks the active vault, visibility and inacti
 
 The presenter clears codes and blocks copying during verification. A new focus event may supersede an unfinished check. A rejected login, changed fingerprint or denied access still locks the same vault immediately. An obsolete success or inconclusive result cannot release codes for the newer request. Results from a replaced vault cannot affect its successor.
 
+### Focus, background tabs and suspension
+
+A window blur invalidates the presenter's pending calculations, disclosure state, codes and clipboard feedback. A visible window continues its 60-second account check. It cannot display or copy codes while unfocused. Only a hidden or frozen page also clears secret inputs on a background transition.
+
+Visibility and freeze events share the start of the first interruption. The controller waits for the end of both conditions, checks the inactivity deadline and applies the 30-second account refresh threshold. An early focus event cannot bypass this sequence. A resume or visibility notification invalidates the old code window even if the browser omitted the earlier event. A stale success cannot release codes. A confirmed rejection for the current vault still locks it.
+
 ## Preserved OTP and session invariants
 
 - One presenter owns the clock/cache for the authorized snapshot; row components do not independently perform authorization requests.

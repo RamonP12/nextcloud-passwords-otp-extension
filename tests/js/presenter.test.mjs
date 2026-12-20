@@ -725,3 +725,46 @@ test('The presenter locks on a final technical failure without starting its own 
     assert.equal(f.session.disposed, true);
     assert.equal(f.checks(), 2);
 });
+
+test('A resume notification alone revokes a same-period code until a fresh proof succeeds', async t => {
+    const proof = deferred();
+    let calls = 0;
+    const f = setup({verify: () => ++calls === 1 ? true : proof.promise});
+    t.after(() => f.p.dispose());
+    await settle();
+    f.p.toggleCode('one');
+    assert.equal(f.code(), '123456');
+    f.p.visibilityChanged();
+    assert.equal(f.code(), null);
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    proof.resolve(true);
+    await settle();
+    assert.equal(f.checks(), 2);
+    assert.equal(f.code(), '••••••');
+    assert.equal(f.copies(), 0);
+});
+
+test('Rapid focus changes leave only the last proof able to release codes', async t => {
+    const first = deferred(), last = deferred();
+    let calls = 0;
+    const f = setup({verify: () => ++calls === 1 ? first.promise : last.promise});
+    t.after(() => f.p.dispose());
+    for (let i = 0; i < 20; i++) {
+        f.p.invalidateCodes();
+        f.p.focusChanged();
+    }
+    assert.equal(f.checks(), 1);
+    first.resolve(true);
+    await settle();
+    assert.equal(f.checks(), 2);
+    assert.equal(f.calculations(), 0);
+    f.p.toggleCode('one');
+    f.p.copy('one');
+    assert.equal(f.copies(), 0);
+    last.resolve(true);
+    await settle();
+    assert.equal(f.calculations(), 1);
+    assert.equal(f.code(), '••••••');
+    assert.equal(f.checks(), 2);
+});

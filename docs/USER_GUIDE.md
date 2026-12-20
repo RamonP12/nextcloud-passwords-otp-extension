@@ -100,6 +100,14 @@ The app checks login validity before new mandatory time windows and when returni
 
 Keyboard focus follows the active form/dialog and returns to the opener when an idle create dialog closes. Errors distinguish authentication, validation, rate-limit and clipboard problems. If Nextcloud or the Passwords API session expires, reload or sign in as prompted. Signing out cannot revoke a code that has already been copied.
 
+### Window and tab changes
+
+In the **development build**, switching to another window pauses codes immediately. The OTP window shows **Pausiert** (**Paused**). Returning starts a fresh check. Codes return masked and copying requires a new action. An unfinished form stays intact while the window remains visible.
+
+Switching tabs or minimizing the browser can hide the page. When the browser reports a hidden or frozen page, the app also clears password, verification code, setup key and import fields. The new entry's title and username stay available. A hidden interval of 30 seconds or more triggers a list refresh before codes return. Shorter intervals still require a fresh session check.
+
+After a suspension, the app checks the inactivity deadline before allowing further use. If the deadline has passed, reload to unlock the vault again. A check cannot extend an expired code period.
+
 ### Understand a session check failure
 
 In **1.2.0**, an incomplete check can produce the same message as a rejected login. See [finding F in the release notes](RELEASE_1.2.0.md#verification-scope).

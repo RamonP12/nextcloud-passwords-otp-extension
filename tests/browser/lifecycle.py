@@ -281,6 +281,13 @@ def private_codes(browser):
     expect(codes).to_have_text(masked)
     toggles.first.click()
     page.evaluate("window.dispatchEvent(new Event('blur'))")
+    expect(codes).to_have_text(['—', '—'])
+    expect(codes.first).to_be_disabled()
+    expect(toggles.first).to_be_disabled()
+    expect(page.get_by_text('Kehre in dieses Fenster zurück', exact=False)).to_be_visible()
+    expect(page.locator('#passwords-otp-ap3-feedback')).to_be_empty()
+    with page.expect_request('**/session-status'):
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(codes).to_have_text(masked)
     toggles.first.click()
     page.evaluate('window.__otpTestTime += 30000')

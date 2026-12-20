@@ -155,8 +155,9 @@ export class TotpPresenter {
 
     visibilityChanged() {
         if (this.#disposed) return;
-        if (this.isHidden()) this.invalidateCodes();
-        else void this.refresh('return');
+        // A browser may resume with no earlier notification of suspension.
+        this.invalidateCodes();
+        if (!this.isHidden()) void this.refresh('return');
     }
 
     invalidateCodes() {
