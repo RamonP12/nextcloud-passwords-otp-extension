@@ -77,6 +77,17 @@ Switching tabs clears the password and OTP secret in the open dialog. The title 
 
 If the interface reports an uncertain save result, verify the original Passwords records before attempting another create operation. The app blocks a blind retry because the first request might already have been stored.
 
+### Import a QR code
+
+**Development build only.** Use the setup code from the service you are adding. The image contains the secret key. Keep it out of shared folders and support requests. Screenshot tools and clipboard managers can save or sync a copy.
+
+1. Crop the image to one QR code, leaving a small clear border. In the new-entry dialog, choose **QR-Code importieren** (**Import QR code**).
+2. Paste the image in the highlighted area with **Ctrl+V** or **⌘+V**, drop an image file there, or choose **Bild auswählen** (**Choose image**). Use a still PNG, JPEG or WebP up to 8 MiB, 16 megapixels and 8192 pixels per side.
+3. Check the issuer, account, algorithm, digits, period and key length against the service. The browser reads the image locally. The app does not upload the image, open links, request camera access or read clipboard contents in the background.
+4. Confirm the settings and any separate short-key warning. Enter the service password and choose **OTP speichern** (**Save OTP**). Only this step creates a Passwords entry. Delete the screenshot and remove it from clipboard history afterwards.
+
+Replacing the image, changing input methods or switching tabs clears the sensitive fields and confirmation. A late result cannot restore a cancelled import. If the code is unreadable or several codes are detected, use a clearer crop or [import the setup link](#import-a-totp-link). Both methods accept the same single-account TOTP settings. The app cannot verify who issued the code.
+
 ### Import a TOTP link
 
 **Development build only.** A setup link contains the key that generates your codes. Use a link from the service you are setting up. Keep it out of support requests and screenshots.
@@ -86,7 +97,7 @@ If the interface reports an uncertain save result, verify the original Passwords
 3. Check the issuer, account, TOTP algorithm, digits, period and key length against the service. The key stays hidden. The issuer becomes the entry title, or the account name if the issuer is missing. The account name becomes the username.
 4. Confirm the settings, acknowledge a short key separately if prompted, enter the service password and choose **Save OTP**. The usual Passwords settings govern storage and encryption. A tab switch clears the link, preview, confirmations and password. Paste the link again to restart.
 
-The importer supports the [Key URI format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format) for TOTP with SHA-1, SHA-256 or SHA-512 and six or eight digits. Omitted settings default to SHA-1, six digits and 30 seconds. Periods must be whole seconds from 3 to 2,147,483,647 because the last 2.5 seconds are reserved for expiry protection. The app rejects conflicting issuers, duplicate or unknown parameters, invalid keys, HOTP and multi-account exports. It does not scan QR codes.
+The importer supports the [Key URI format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format) for TOTP with SHA-1, SHA-256 or SHA-512 and six or eight digits. Omitted settings default to SHA-1, six digits and 30 seconds. Periods must be whole seconds from 3 to 2,147,483,647 because the last 2.5 seconds are reserved for expiry protection. The app rejects conflicting issuers, duplicate or unknown parameters, invalid keys, HOTP and multi-account exports.
 
 ## Session and keyboard behavior
 

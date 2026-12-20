@@ -23,6 +23,7 @@ In [version 1.2.0](RELEASE_1.2.0.md), the browser receives the **original Passwo
 
 ## Data modification
 
+The development build accepts one [QR image](USER_GUIDE.md#import-a-qr-code) or setup link. Treat both as secrets. The image, file name and raw link stay out of create requests, support details and persistent app state. Only the validated key and reviewed fields enter the existing creation flow alongside the service password. The app cannot erase copies held by the operating system or other applications. Detection can miss damaged or small symbols. Crop to one code from a trusted service and check the preview before saving.
 The UI only creates new Passwords entries; it cannot edit or delete existing ones. New records are validated, sent once and checked by readback. An uncertain POST acknowledgement is not automatically retried, to avoid duplicate entries. Client-side allowlists remain defense in depth, not a true permission boundary.
 
 Passwords and OTP secrets stored in the same vault may be compromised together. System clipboards, extensions, local time accuracy and users' device security also matter.

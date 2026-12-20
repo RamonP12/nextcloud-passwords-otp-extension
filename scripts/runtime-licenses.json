@@ -2872,6 +2872,22 @@
       ],
       "version": "7.2.0"
     },
+    "node_modules/qr": {
+      "integrity": "sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==",
+      "license": "(MIT OR Apache-2.0)",
+      "name": "qr",
+      "notices": [
+        {
+          "file": "LICENSE",
+          "sha256": "f9946796a8a5bd5981565142fa42e3b0cc36aef6f80e86beaf5905b3c0fef1b5"
+        },
+        {
+          "file": "LICENSE-MIT",
+          "sha256": "07a9f887e9215644439b808628b09f8eece932d79130ff563f958f3a1783e684"
+        }
+      ],
+      "version": "0.7.2"
+    },
     "node_modules/quansync": {
       "integrity": "sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==",
       "license": "MIT",

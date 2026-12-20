@@ -6,6 +6,7 @@ This project's own source is **AGPL-3.0-or-later**. Third-party components retai
 | --- | --- | --- | --- |
 | @nextcloud/vue | 9.15.0 | AGPL-3.0-or-later | Nextcloud UI components; component subpath imports |
 | vue | 3.5.47 | MIT | Vue runtime and its exact-version runtime packages |
+| [qr](https://github.com/paulmillr/qr) | 0.7.2 | MIT OR Apache-2.0 | Local QR decoding from image pixels via `qr/decode.js`, with both original license files |
 | passwords-client | 1.0.0-beta.6167 | ISC | Existing Passwords client and encryption integration |
 | libsodium-wrappers-sumo / libsodium-sumo | 0.8.4 | ISC | Existing upstream encryption dependency |
 | @nextcloud/auth, axios, browser-storage, capabilities, event-bus, initial-state, l10n, logger, router | See inventory | GPL-3.0-or-later | Transitive Nextcloud component dependencies |
@@ -20,7 +21,7 @@ This project's own source is **AGPL-3.0-or-later**. Third-party components retai
 
 ## Exact inventory and fail-closed checks
 
-[`scripts/runtime-licenses.json`](scripts/runtime-licenses.json) is the reviewed, machine-readable inventory of **288 package paths**, including nested versions. It pins each package's name, version, declared license, npm tarball integrity, and SHA256 hashes of the original notice files. Its graph includes production dependencies, optional dependencies and required peers. It also credits the Rolldown helper emitted by Vite, without following the build host’s native binaries. This deliberately over-includes packages whose code Vite removes, including some type and compiler packages.
+[`scripts/runtime-licenses.json`](scripts/runtime-licenses.json) is the reviewed, machine-readable inventory of **289 package paths**, including nested versions. It pins each package's name, version, declared license, npm tarball integrity, and SHA256 hashes of the original notice files. Its graph includes production dependencies, optional dependencies and required peers. It also credits the Rolldown helper emitted by Vite, without following the build host’s native binaries. This deliberately over-includes packages whose code Vite removes, including some type and compiler packages.
 
 Optional-only peer integrations are not followed: for example, Vue Router's optional Vite integration is a build tool, not browser application code. This exclusion is checked against the **actual emitted bundle**. The Vite build records dependency module paths and SHA256 of both emitted assets in `.build/bundle-modules.json`; the release script refuses an unmatched asset, an unreviewed package, a missing module input or an unsafe path. Build metadata also binds the complete frontend source tree and build configuration/lockfile hashes, rejects development output and excludes test fixtures or external runtime imports. `BUILD.json` records the contributing package paths and module count. The build report is local evidence, not a shipped runtime asset.
 

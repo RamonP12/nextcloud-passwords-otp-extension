@@ -7,6 +7,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField';
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField';
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard';
 import {createErrorMessage} from '../ui/messages.mjs';
+import QrImageImport from './QrImageImport.vue';
 import {parseTotpLink} from '../ap12/otpauth.mjs';
 import {newSecretStrength} from '../ap12/create.mjs';
 import {clearFieldValidation, localizeInvalidField} from '../ui/form-validation.mjs';
@@ -15,7 +16,8 @@ const props = defineProps({busy: Boolean, refreshing: Boolean, error: String,
     locale: {type: String, required: true}, t: {type: Function, required: true}});
 const emit = defineEmits(['close', 'create', 'lock']);
 const label = ref(''), username = ref(''), password = ref(''), secret = ref('');
-const importing = ref(false), link = ref(''), profile = ref(null);
+const mode = ref('manual'), qr = ref(null), link = ref(''), profile = ref(null);
+const importing = computed(() => mode.value !== 'manual');
 const importError = ref(false), importConfirmed = ref(false);
 const linkField = ref(null), review = ref(null);
 const strength = computed(() => newSecretStrength(secret.value));
@@ -28,7 +30,8 @@ const labelField = ref(null), secretField = ref(null), feedback = ref(null);
 const errorMessage = computed(() => props.error ? createErrorMessage(props.error, props.t) : '');
 const invalid = field => props.error === `create-invalid-${field}`;
 function clearSecrets(background = false) {
-    if (background && (password.value || secret.value || link.value)) clearedOnTabSwitch.value = true;
+    const pendingQr = qr.value?.clear();
+    if (background && (password.value || secret.value || link.value || pendingQr)) clearedOnTabSwitch.value = true;
     link.value = '';
     profile.value = null;
     importConfirmed.value = false;
@@ -36,15 +39,15 @@ function clearSecrets(background = false) {
     password.value = '';
     secret.value = '';
 }
-function switchMode(useLink) {
+function switchMode(nextMode) {
     if (props.busy) return;
     clearSecrets();
     clearedOnTabSwitch.value = false;
-    importing.value = useLink;
-    focus(useLink ? 'link' : 'label');
+    mode.value = nextMode;
+    if (nextMode !== 'qr') focus(nextMode === 'link' ? 'link' : 'label');
 }
 function reviewLink() {
-    if (props.busy || !importing.value || profile.value) return;
+    if (props.busy || mode.value !== 'link' || profile.value) return;
     const result = parseTotpLink(link.value);
     clearSecrets();
     clearedOnTabSwitch.value = false;
@@ -53,6 +56,10 @@ function reviewLink() {
         focus('link');
         return;
     }
+    acceptImport(result);
+}
+function acceptImport(result) {
+    if (props.busy || !importing.value || profile.value || document.hidden) return;
     secret.value = result.secret;
     profile.value = result.profile;
     focus('review');
@@ -125,10 +132,17 @@ defineExpose({clearSecrets, focus});
         @keydown.capture="onDialogKeydown"
         @invalid.capture="localizeInvalidField($event, t)">
         <p id="passwords-otp-ap12-description">{{ t('entry-description') }}</p>
-        <NcButton id="passwords-otp-import-toggle" type="button" :disabled="busy" @click="switchMode(!importing)">
-            {{ t(importing ? 'import-manual' : 'import-start') }}
-        </NcButton>
-        <template v-if="importing && !profile">
+        <div class="passwords-otp-actions">
+            <NcButton v-if="importing" id="passwords-otp-manual" type="button" :disabled="busy"
+                @click="switchMode('manual')">{{ t('import-manual') }}</NcButton>
+            <NcButton v-if="mode !== 'qr' && !profile" id="passwords-otp-qr-toggle" type="button" :disabled="busy"
+                @click="switchMode('qr')">{{ t('qr-start') }}</NcButton>
+            <NcButton v-if="mode !== 'link' && !profile" id="passwords-otp-import-toggle" type="button" :disabled="busy"
+                @click="switchMode('link')">{{ t('import-start') }}</NcButton>
+        </div>
+        <QrImageImport v-if="mode === 'qr' && !profile && !busy" ref="qr" :t="t"
+            @started="clearedOnTabSwitch = false" @accepted="acceptImport" />
+        <template v-else-if="mode === 'link' && !profile">
             <NcPasswordField id="passwords-otp-import-link" ref="linkField" v-model="link"
                 :label="t('import-link')" :helper-text="t('import-help')" autocomplete="off"
                 :check-password-strength="false" :show-trailing-button="false" :disabled="busy"
@@ -152,7 +166,9 @@ defineExpose({clearSecrets, focus});
                 <dt>{{ t('import-key-size') }}</dt>
                 <dd>{{ t('import-bits', {bits: strength.bits}) }}</dd>
             </dl>
-            <NcButton type="button" :disabled="busy" @click="switchMode(true)">{{ t('import-replace') }}</NcButton>
+            <NcButton type="button" :disabled="busy" @click="switchMode(mode)">
+                {{ t(mode === 'qr' ? 'qr-replace' : 'import-replace') }}
+            </NcButton>
             <NcCheckboxRadioSwitch v-model="importConfirmed" type="checkbox" :disabled="busy"
                 aria-describedby="passwords-otp-import-summary">{{ t('import-confirm') }}</NcCheckboxRadioSwitch>
         </template>
@@ -186,7 +202,7 @@ defineExpose({clearSecrets, focus});
         </div>
         <p class="passwords-otp-secondary">{{ t('entry-submit-help') }}</p>
         <div role="status" aria-live="polite">
-            <NcNoteCard v-if="clearedOnTabSwitch" type="warning">{{ t(importing ? 'import-cleared' : 'entry-cleared-on-tab-switch') }}</NcNoteCard>
+            <NcNoteCard v-if="clearedOnTabSwitch" type="warning">{{ t(mode === 'qr' ? 'qr-cleared' : importing ? 'import-cleared' : 'entry-cleared-on-tab-switch') }}</NcNoteCard>
         </div>
         <div id="passwords-otp-ap12-feedback" ref="feedback" tabindex="-1"
             :role="error ? 'alert' : 'status'" :aria-live="error ? 'assertive' : 'polite'">
