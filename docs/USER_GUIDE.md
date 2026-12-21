@@ -32,11 +32,11 @@ Open the app over HTTPS in a browser that allows Web Locks. If the browser canno
 4. Click the code field or activate **Code kopieren** for that account. Both controls support Tab, Enter and Space. In 1.1.2, use **Code kopieren**. Enter the copied code promptly in the service requesting it.
 5. Use **TOTP-Konten durchsuchen** to filter accounts; clear the search to restore the list. Searching does not discard accounts or reset their valid codes.
 
-In **1.2.0**, codes start masked. Click the dots to copy the real code without displaying it. Choose **Anzeigen** (**Show**) to reveal one code, or **Verbergen** (**Hide**) to conceal it again. Showing another code hides the previous one. The app also conceals it when the window loses focus, the row is filtered out, a new code period begins, the creation dialog opens or revalidation starts.
+Codes start masked. Click the dots to copy the real code without displaying it. Choose **Anzeigen** (**Show**) to reveal one code, or **Verbergen** (**Hide**) to conceal it again. Showing another code hides the previous one. The app also conceals it when the window loses focus, the row is filtered out, a new code period begins, the creation dialog opens or revalidation starts.
 
 Copying and revealing are temporarily unavailable during verification and in the final 2.5 seconds of a code period. After verification, use a fresh click or keypress. A failed clipboard request is reported. Leading zeroes are preserved.
 
-The example below shows the earlier 1.1.3 interface. In 1.2.0 you see dots in place of the digits until you choose **Show**.
+The example below shows the earlier 1.1.3 interface. From 1.2.0 onwards, you see dots in place of the digits until you choose **Show**.
 
 ![Version 1.1.3 showing a clickable code and the separate copy button in a synthetic Nextcloud fixture](images/vue-1.1.3-light.png)
 
@@ -44,13 +44,13 @@ Codes change according to each account's configured period. Incorrect device tim
 
 ## Lock the vault
 
-In **1.2.0**, choose **Tresor sperren** (**Lock vault**) in the toolbar or the new-entry dialog. This clears codes, local keys and unsaved form data in this tab immediately. The app also attempts to close its Passwords API session. If a save was underway, check Passwords for the entry before trying again.
+Choose **Tresor sperren** (**Lock vault**) in the toolbar or the new-entry dialog. This clears codes, local keys and unsaved form data in this tab immediately. The app also attempts to close its Passwords API session. If a save was underway, check Passwords for the entry before trying again.
 
 Use **Seite neu laden** (**Reload page**) to start a fresh session. Nextcloud stays signed in. Whether another challenge is required depends on your Passwords configuration. Sign out of Nextcloud before leaving a shared device. Locking cannot recall codes from the clipboard or another application.
 
 ## Refresh shared accounts
 
-In **1.2.0**, choose **Konten aktualisieren** (**Refresh accounts**) to check the latest Passwords entries immediately. The app keeps the current search. Clear the search if you cannot see a new account.
+Choose **Konten aktualisieren** (**Refresh accounts**) to check the latest Passwords entries immediately. The app keeps the current search. Clear the search if you cannot see a new account.
 
 While the vault is visible, the app requests the list every 60 seconds. After at least 30 seconds in a hidden tab it requests the list again before showing codes. Codes and copying are unavailable during the check. A successful check removes entries that Passwords no longer returns. If the check fails, the vault locks. Reload the page to sign in again.
 
@@ -62,7 +62,7 @@ Choose **Neues OTP Passwort hinzufügen**. The app checks access before opening 
 
 Manual creation uses **SHA-1, six digits and a 30-second period**. Check these settings against the service before saving. Use the exact setup key supplied by the service. Ask the service for a longer key if possible. Adding characters yourself changes the codes.
 
-**1.2.0** checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
+The app checks the decoded key length. Existing entries remain readable from 40 bits. The following rules apply to new entries.
 
 | Key length | Effect |
 | --- | --- |

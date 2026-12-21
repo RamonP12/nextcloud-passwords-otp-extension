@@ -1,27 +1,35 @@
 # Nextcloud tar.gz distribution and App Store signing
 
-## Status of 1.2.0
+## Status of 1.3.0
 
-Use the [published v1.2.0 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) and their matching source and tooling.
-The [manual production AIO upgrade](VALIDATION_1.2.0.md) used the compiled
-`passwords_otp-1.2.0.tar.gz`. The installer tools use the ZIP. Both ordinary
-artifacts contain the same verified runtime files, production JS/CSS, licence
-notices and `BUILD.json`, under exactly one `passwords_otp/` directory.
+**GitHub distribution only.** The [published v1.3.0 release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.3.0)
+contains two compiled archives. Both are unsigned for Nextcloud. Signing and
+App Store publication remain open in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14).
 
-**The ordinary GitHub tar.gz is unsigned and intended for manual installation.**
-The [release checks](RELEASE_1.2.0.md#verification-scope) cover the build
-and public downloads. `production_approved` remains `false`. Nextcloud
-signing and App Store publication remain open in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14).
+| Starting point | Attached release file | Procedure |
+| --- | --- | --- |
+| Existing 1.2.0 installation | `passwords_otp-1.3.0.tar.gz` | [Manual AIO upgrade](INSTALLATION.md#manual-aio-upgrade) |
+| Disposable AIO instance without OTP | `passwords_otp-1.3.0.zip` | [First installation](AIO_MANUAL_INSTALL.md) with the [v1.3.0 tools](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0/scripts) |
 
-The GitHub-generated **Source code (tar.gz)** is a source snapshot, not this
-installable artifact. It lacks the compiled assets and uses GitHub's versioned
-directory name. Use the explicitly attached `passwords_otp-1.2.0.tar.gz`.
+Download the matching `.sha256` file and `BUILD.json`. Check the
+[published SHA-256 values](RELEASE_1.3.0.md#verification-scope) and source commit
+`fabeadce116b2ed90f1935cc0c68a1b15fdc2be1` before extraction. Both archives
+contain the same 16 payload files and manifest under one `passwords_otp/`
+directory. GitHub's automatic source snapshots lack the compiled JS and CSS.
+
+The [production verification](VALIDATION_1.3.0.md) covers one manual TAR.GZ
+upgrade. Keep private staging files and backups outside the Nextcloud web root.
+Remove any temporary swap directory from the web root immediately after the
+swap and run `occ integrity:check-core -v`. A successful core scan does not
+verify an app signature. The released manifest retains `production_approved=false`.
 
 ## What is verified
 
-`scripts/release.py` creates the ordinary TAR from the exact verified ZIP
-payload. To run `scripts/appstore_package.py` independently after
-`python3 scripts/local.py --build`, use the version from that same checkout.
+`scripts/release.py` creates the ordinary TAR from the verified ZIP payload.
+The example below repackages a **local build** after a successful
+`python3 scripts/local.py --build` in a clean checkout. Use the scripts from
+that same commit. The locally calculated hash binds this operation to the chosen
+ZIP. For a downloaded ZIP, use the independently published release digest.
 
 ```fish
 set commit (git rev-parse HEAD)
@@ -44,7 +52,7 @@ extra files and hidden trailing archives. Metadata and gzip timestamps are fixed
 two constructions must be byte-identical. The 20 MB compressed limit is decimal
 and therefore no larger than the documented App Store limit.
 
-There are two different signatures in the Store workflow:
+The Store workflow uses two signatures.
 
 | Signature | What it covers | Verification |
 | --- | --- | --- |
@@ -57,12 +65,17 @@ Nextcloud signing.
 
 ## Future signing procedure
 
+Before preparing a future Store release, validate the metadata against the
+[Store requirements](https://nextcloudappstore.readthedocs.io/en/latest/developer.html),
+obtain the app certificate and complete ownership registration. Review the
+Passwords dependency and [token scope](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1)
+separately. Signing verifies origin and integrity without restricting API access.
+
 Use a controlled release host with a working Nextcloud 35 instance, PHP,
 OpenSSL and the Nextcloud-issued certificate for `passwords_otp`. The private key
 must remain outside the repository, package and signed staging directory. The
 script never reads private keys, creates certificates, contacts the Store, or
-uploads files. Store ownership registration requires the legitimate key holder
-and is a separate prerequisite.
+uploads files.
 
 The following Fish example assumes the ZIP variables above are set. Replace
 `/absolute/path/to/nextcloud/occ` with a working Nextcloud installation on the
@@ -117,11 +130,12 @@ earlier Nextcloud check, registered App Store ownership, or the Store's checks.
 Use the same certificate for both signing stages. Never change the signed app
 files or TAR after signing. Rebuild and sign again if any byte changes.
 
-For an approved future distribution, attach the exact signed TAR before publishing its release. Leave the published v1.2.0 assets unchanged. Verify the downloaded
-checksum and submit the HTTPS URL and its detached signature to the registered App
-Store account. Do not substitute the unsigned ordinary artifact or GitHub's
-source snapshot. The [verification workflow](DEVELOPMENT.md#github-actions)
-builds unsigned test packages and does not publish to the App Store.
+For an approved future distribution, attach the exact signed TAR to a new
+release. Preserve existing tags, checksums and assets, including v1.2.0 and
+v1.3.0. Fetch the public HTTPS URL and verify the downloaded bytes and detached
+signature again before submitting that URL and signature to the registered
+Store account. The [full verification workflow](DEVELOPMENT.md#github-actions)
+produces an unsigned test package and never publishes to the App Store.
 
 ## Compatibility boundaries and evidence
 
