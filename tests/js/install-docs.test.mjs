@@ -7,19 +7,15 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = name => readFileSync(path.join(ROOT, name), 'utf8');
 const exists = name => existsSync(path.join(ROOT, name));
-const publishedVersion = '1.2.0';
-const validation = `docs/VALIDATION_${publishedVersion}.md`;
+const publishedVersion = '1.3.0';
+const acceptedVersion = '1.2.0';
+const validation = `docs/VALIDATION_${acceptedVersion}.md`;
 
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
-    assert.equal(version, '1.3.0');
-    assert.ok(readme.includes(`**Release build ${version}**`));
-    assert.ok(readme.includes(`docs/RELEASE_${version}.md`));
-    assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
-    for (const suffix of ['zip', 'tar.gz']) {
-        assert.ok(read(`docs/RELEASE_${version}.md`).includes(`passwords_otp-${version}.${suffix}`));
-    }
+    assert.equal(version, '1.3.1-dev');
+    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
     const notes = `docs/RELEASE_${publishedVersion}.md`;
     assert.ok(readme.includes(notes));
     assert.ok(read('CHANGELOG.md').includes(`## [${publishedVersion}]`));
@@ -27,7 +23,7 @@ test('current release metadata and historical acceptance are distinguished in pu
         assert.ok(read(notes).includes(`passwords_otp-${publishedVersion}.${suffix}`));
     }
     assert.ok(!readme.includes(`Latest published release: ${version}`));
-    assert.ok(readme.includes(`Previous published release: ${publishedVersion}`));
+    assert.ok(readme.includes(`Latest published release: ${publishedVersion}`));
     assert.ok(readme.includes('/releases/tag/v' + publishedVersion + ')'));
     assert.ok(readme.includes('/tree/v' + publishedVersion + ')'));
     assert.ok(read('docs/INSTALLATION.md').includes('## Current GitHub release ' + publishedVersion));
@@ -46,16 +42,30 @@ test('current release metadata and historical acceptance are distinguished in pu
     assert.match(read('CHANGELOG.md'), /\[1\.1\.2\].*2026-11-19/);
 });
 
+test('the package instructions identify the published commit and archive hashes', () => {
+    const notes = read(`docs/RELEASE_${publishedVersion}.md`);
+    const source = notes.match(/\/commit\/([0-9a-f]{40})\)/)?.[1];
+    assert.ok(source && read('docs/INSTALLATION.md').includes(source));
+    assert.ok(read('docs/AIO_MANUAL_INSTALL.md').includes(source));
+    for (const file of ['BUILD.json', ...['zip', 'tar.gz'].flatMap(ext => {
+        const archive = `passwords_otp-${publishedVersion}.${ext}`;
+        return [archive, archive + '.sha256'];
+    })]) {
+        const row = notes.split('\n').find(line => line.startsWith('| `' + file + '` | '));
+        assert.match(row ?? '', /\| `[0-9a-f]{64}` \|$/);
+    }
+});
+
 test('production acceptance links to the published TAR and keeps the development build separate', () => {
     const record = read(validation);
-    const notes = `docs/RELEASE_${publishedVersion}.md`;
+    const notes = `docs/RELEASE_${acceptedVersion}.md`;
     for (const name of ['README.md', 'CHANGELOG.md', '.github/SECURITY.md', notes, 'docs/INSTALLATION.md', 'docs/COMPATIBILITY.md']) {
         const target = path.relative(path.dirname(name), validation).split(path.sep).join('/');
         assert.ok(read(name).includes(`](${target}`), name);
     }
     const source = read(notes).match(/\/commit\/([0-9a-f]{40})\)/)?.[1];
     assert.ok(source && record.includes(source));
-    assert.ok(record.includes(`passwords_otp-${publishedVersion}.tar.gz`));
+    assert.ok(record.includes(`passwords_otp-${acceptedVersion}.tar.gz`));
     assert.ok(record.includes('production_approved=false'));
     assert.ok(!record.includes(JSON.parse(read('package.json')).version));
 });

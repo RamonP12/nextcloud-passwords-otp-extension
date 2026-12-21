@@ -1,5 +1,7 @@
 # Passwords OTP Generator 1.3.0
 
+[Published on 2026-12-21](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.3.0) from [fabeadc](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/fabeadce116b2ed90f1935cc0c68a1b15fdc2be1). Download the compiled archive, its matching checksum and `BUILD.json` from the release.
+
 ## Changes since 1.2.0
 
 - **Import one TOTP account** from a [QR image](USER_GUIDE.md#import-a-qr-code) or a [setup link](USER_GUIDE.md#import-a-totp-link). Paste a screenshot, drop a file or select a still PNG, JPEG or WebP. The app checks the image locally. Crop it to one code and clear stored screenshots and clipboard history afterwards.
@@ -31,6 +33,20 @@ conversion is introduced. Verify the installed version, served `js/app-130.mjs`
 and `css/app-130.css`, access scope and mask/copy behavior afterwards.
 
 ## Verification scope
+
+The [final build](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/50686318746) passed 329 JavaScript tests, 21 pinned client tests, 106 Python tests, 134 PHP assertions with framework doubles and 82 Chromium checks against a synthetic HTTPS API. Two clean builds of the release commit produced identical packages.
+
+The [publication job](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/50746935695) verified the five file digests before publishing. A [separate download check](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/50747046209) retrieved all five files without authentication. The extracted TAR.GZ and ZIP contents matched byte for byte. All 16 payload hashes agreed with the attached manifest.
+
+| File | SHA-256 |
+| --- | --- |
+| `BUILD.json` | `398168f2471ab8145e8ba0721af2739e7c1f1a0b09f216c40a5cc4ee04e270d5` |
+| `passwords_otp-1.3.0.tar.gz` | `efabe70e3d195695be87a9d22a50c851de2fd144613d3537fc76b78bf691b429` |
+| `passwords_otp-1.3.0.tar.gz.sha256` | `2568f80a4812b09d6d681185341aba9865bf20aec9c5f50c9491b70447cc62a5` |
+| `passwords_otp-1.3.0.zip` | `8ba981f62d8b17ca12b16bb513209e1fa590b2ec357aab972b8f7727da54be99` |
+| `passwords_otp-1.3.0.zip.sha256` | `15bb1ae5baa5bc5677acd2b66e33843be6b4626712f054227c3a2e8329498c08` |
+
+### Isolated Nextcloud lab
 
 The maintainer tested the [development source](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/1cc16047495c226dde1bb3cd34141d7e99579538)
 on an isolated Nextcloud installation. All installed files and the two HTTP

@@ -2,7 +2,7 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [1.3.0] – QR and link import, single-tab access and session checks (2026-12-20)
+## [1.3.0] – QR and link import, single-tab access and session checks (2026-12-21)
 
 [Release notes and verification scope](docs/RELEASE_1.3.0.md)
 

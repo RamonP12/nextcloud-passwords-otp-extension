@@ -1,15 +1,15 @@
 # Installation and version selection
 
-## Current GitHub release 1.2.0
+## Current GitHub release 1.3.0
 
-Download the [compiled release files](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0).
+Download the [compiled release files](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.3.0).
 Choose the archive for your installation, its matching `.sha256` file and
 `BUILD.json`. GitHub's automatic source archives lack the compiled assets.
 
 | Starting point | Package and instructions |
 | --- | --- |
-| Existing OTP 1.1.4 on AIO | Use `passwords_otp-1.2.0.tar.gz` and follow the [manual app-only upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure). The maintainer confirmed this path on one production installation. |
-| Disposable AIO instance without OTP | Use `passwords_otp-1.2.0.zip` with the [v1.2.0 installer scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0/scripts). The [first-install tool](AIO_MANUAL_INSTALL.md) refuses existing deployments. |
+| Existing OTP 1.2.0 | Use `passwords_otp-1.3.0.tar.gz` and follow the [upgrade guidance](RELEASE_1.3.0.md#compatibility-and-upgrade). A production upgrade to 1.3.0 has yet to be verified. |
+| Disposable AIO instance without OTP | Use `passwords_otp-1.3.0.zip` with the [v1.3.0 installer scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0/scripts). The [first-install tool](AIO_MANUAL_INSTALL.md) refuses existing deployments. |
 
 In the download directory, check the manifest and run the command for your archive.
 
@@ -17,19 +17,23 @@ In the download directory, check the manifest and run the command for your archi
 sha256sum BUILD.json
 
 # Manual deployment
-sha256sum -c passwords_otp-1.2.0.tar.gz.sha256
+sha256sum -c passwords_otp-1.3.0.tar.gz.sha256
 
 # ZIP installer
-sha256sum -c passwords_otp-1.2.0.zip.sha256
+sha256sum -c passwords_otp-1.3.0.zip.sha256
 ```
 
-Compare the archive and `BUILD.json` digests with the [published SHA-256 values](RELEASE_1.2.0.md#verification-scope).
-Confirm that the manifest identifies `passwords_otp` version `1.2.0` at
-`8201bcbc82218203b9221ccfdb181f973dd03f0a`. Stop on any mismatch.
-Review [compatibility and upgrade requirements](RELEASE_1.2.0.md#compatibility-and-upgrade)
-and [acceptance limits](VALIDATION_1.2.0.md#scope-of-acceptance) before proceeding.
+Compare the archive and `BUILD.json` digests with the [published SHA-256 values](RELEASE_1.3.0.md#verification-scope).
+Confirm that the manifest identifies `passwords_otp` version `1.3.0` at
+`fabeadce116b2ed90f1935cc0c68a1b15fdc2be1`. Stop on any mismatch.
+Review [compatibility and upgrade requirements](RELEASE_1.3.0.md#compatibility-and-upgrade)
+and [verification scope](RELEASE_1.3.0.md#verification-scope) before proceeding.
 
-## Previous GitHub release 1.1.4
+## Previous GitHub release 1.2.0
+
+The [1.2.0 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0) and [checksums](RELEASE_1.2.0.md#verification-scope) apply to the earlier [manual AIO upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure) from 1.1.4 to 1.2.0. The maintainer confirmed that upgrade on one production installation.
+
+## Historical GitHub release 1.1.4
 
 Use the [1.1.4 packages](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the matching [release and upgrade notes](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.1.4/docs/RELEASE_1.1.4.md).
 

@@ -1,27 +1,27 @@
 # Passwords OTP Generator – unofficial companion for Nextcloud Passwords
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
-[![Release: v1.2.0](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.2.0)
+[![Release: v1.3.0](https://img.shields.io/badge/release-v1.3.0-blue.svg)](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.3.0)
 
 An **independent, unofficial Nextcloud app** that displays time-based one-time password (TOTP) codes from [Nextcloud Passwords](https://apps.nextcloud.com/apps/passwords). It provides a focused interface without modifying the original Passwords application.
 
-**Release build 1.3.0** adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
+**Latest published release: 1.3.0.** This version adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
 
-**Previous published release: 1.2.0.** Codes start masked. You can lock the vault and refresh shared accounts on demand. Short setup keys require confirmation. See the [release notes and upgrade guidance](docs/RELEASE_1.2.0.md) and [changelog](CHANGELOG.md).
+Development on `main` uses **1.3.1-dev**. See the [changelog](CHANGELOG.md) for earlier versions.
 
 Use the version-matched **tar.gz**, checksum and build manifest from [GitHub Releases](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
 
 ## Vue migration
 
-Version 1.2.0 uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
+Version 1.3.0 uses **Vue 3.5.47** and **Nextcloud Vue 9.15.0** for the application layout, forms, dialogs, buttons and status messages. The existing Passwords authentication, encryption, OTP parsing, WebCrypto calculation and create-once API policy remain separate from the Vue presentation layer.
 
 The migration includes a Vite build, local regression tests against the compiled application, and strict package and license checks. Read the [1.1.3 release and verification record](docs/VALIDATION_1.1.3.md), the [1.1.2 verification record](docs/VALIDATION_1.1.2.md), [historical 1.1.1 verification and local acceptance record](docs/VALIDATION_VUE_1.1.1.md), [migration implementation report](docs/NEXTCLOUD_VUE_MIGRATION.md) and [historical 1.1.0 candidate validation](docs/VALIDATION_VUE_1.1.0.md) for the exact scope of each result. GitHub Actions runs on pushes to `main`, pull requests targeting `main` and manual dispatch. See the [development verification record](docs/DEVELOPMENT.md#verification-on-2026-11-20) for the restored workflow and its results.
 
 ## Features
 
 - View TOTP codes from your own and Passwords-shared entries. Click the code field or use the separate copy button.
-- In **1.2.0**, [copy a masked code or reveal one account](docs/USER_GUIDE.md#view-and-copy-codes), [lock the vault](docs/USER_GUIDE.md#lock-the-vault) from the toolbar or dialog, and review [key-length warnings](docs/USER_GUIDE.md#create-a-new-otp-entry) before saving a new entry.
-- In **1.2.0**, [refresh shared accounts](docs/USER_GUIDE.md#refresh-shared-accounts) automatically or on demand without reloading the page.
+- In **1.3.0**, [copy a masked code or reveal one account](docs/USER_GUIDE.md#view-and-copy-codes), [lock the vault](docs/USER_GUIDE.md#lock-the-vault) from the toolbar or dialog, and review [key-length warnings](docs/USER_GUIDE.md#create-a-new-otp-entry) before saving a new entry.
+- In **1.3.0**, [refresh shared accounts](docs/USER_GUIDE.md#refresh-shared-accounts) automatically or on demand without reloading the page.
 - Search OTP accounts without losing the underlying entries or restarting authentication checks.
 - Generate codes locally with WebCrypto (RFC 6238; supported existing SHA-1, SHA-256 and SHA-512 configurations).
 - Create **new** Passwords entries with an Android-compatible TOTP custom field; manage sharing and later edits in the original Passwords app.
@@ -37,7 +37,8 @@ The [localized interface](docs/LOCALIZATION.md) selects German or English from t
 | Scope | Status |
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
-| Passwords integration | 1.1.4 and 1.2.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
+| Passwords integration | 1.1.4, 1.2.0 and 1.3.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
+| Version 1.3.0 | [Build and public downloads verified](docs/RELEASE_1.3.0.md#verification-scope). The isolated Nextcloud lab covered the preceding development build. A production upgrade from 1.2.0 is still unverified. |
 | Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). The [1.1.4 → 1.2.0 upgrade](docs/VALIDATION_1.2.0.md) passed on one production AIO installation with Nextcloud 35.0.3.2 and Passwords 2026.11.20. |
 | Version 1.1.4 | [Localhost acceptance and automated checks](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the [production AIO upgrade](docs/VALIDATION_1.1.4.md#maintainer-confirmed-production-aio-upgrade-2026-11-20) passed. |
 | Version 1.1.3 | [Published release and verification on MariaDB, SQLite and PostgreSQL with Redis](docs/VALIDATION_1.1.3.md) |
@@ -52,8 +53,8 @@ The earlier v1.0.0 results are historical evidence, not test results for the Vue
 
 Start with [package selection and checksums](docs/INSTALLATION.md). The dependency migration checks prerequisites and adds no OTP data tables.
 
-- **Upgrading OTP 1.1.4 on AIO** — use the compiled TAR.GZ and the [manual upgrade procedure](docs/VALIDATION_1.2.0.md#app-only-upgrade-procedure). The [previous procedure](docs/VALIDATION_1.1.4.md#app-only-upgrade-procedure) covers 1.1.3 → 1.1.4.
-- **First installation on an AIO test instance** — use the ZIP and [`v1.2.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0) together. The [AIO first-install tool](docs/AIO_MANUAL_INSTALL.md) refuses existing OTP installations.
+- **Upgrading OTP 1.2.0** — use the compiled TAR.GZ and follow the [1.3.0 upgrade guidance](docs/RELEASE_1.3.0.md#compatibility-and-upgrade). Close existing OTP tabs before switching versions.
+- **First installation on an AIO test instance** — use the ZIP and [`v1.3.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0) together. The [AIO first-install tool](docs/AIO_MANUAL_INSTALL.md) refuses existing OTP installations.
 
 The Nextcloud server needs the compiled application assets and PHP files; **Node.js and npm are build-time tools**, not production server requirements.
 
