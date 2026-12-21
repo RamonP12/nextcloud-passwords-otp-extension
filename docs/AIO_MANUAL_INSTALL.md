@@ -1,16 +1,18 @@
 # Manual AIO first-install tooling
 
-**Already running OTP 1.1.4?** Follow the [manual 1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure)
+**Already running OTP 1.2.0?** See the [manual upgrade guidance for 1.3.0](RELEASE_1.3.0.md#compatibility-and-upgrade).
+
+For earlier versions, follow the [manual 1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure)
 with the compiled TAR.GZ. The [previous procedure](VALIDATION_1.1.4.md)
 covers 1.1.3 → 1.1.4.
 
-## Scope for v1.2.0
+## Scope for v1.3.0
 
 Evaluate the ZIP installer on a **disposable AIO/PostgreSQL instance without OTP**.
 It defaults to Nextcloud **35.0.2** and requires PHP 8.3–8.5, Passwords
 **2026.11.20** installed and enabled, a writable persistent `custom_apps`
 volume, a local Docker engine, Python 3.10+ and an existing group for this pilot.
-The [production upgrade](VALIDATION_1.2.0.md) used a different procedure on
+The [earlier 1.1.4 → 1.2.0 production upgrade](VALIDATION_1.2.0.md) used a different procedure on
 Nextcloud 35.0.3.2. Live first-install verification on the full AIO stack is open.
 
 **No production upgrade path is introduced by this tool.** It rejects existing
@@ -22,10 +24,10 @@ tool. The unsigned package carries `production_approved=false`. The legacy
 
 Confirm a restorable AIO backup, including PostgreSQL and the application volume.
 Obtain `scripts/aio_install.py` and `scripts/release.py` from the
-[pinned v1.2.0 tag](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.2.0/scripts)
-at `8201bcbc82218203b9221ccfdb181f973dd03f0a`.
+[pinned v1.3.0 tag](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0/scripts)
+at `fabeadce116b2ed90f1935cc0c68a1b15fdc2be1`.
 Use the corresponding source tag for earlier archives.
-Follow [Installation](INSTALLATION.md#current-github-release-120) to verify
+Follow [Installation](INSTALLATION.md#current-github-release-130) to verify
 the ZIP and manifest. Keep the ZIP and both scripts together in a private
 directory on the AIO host. Restrict their permissions to the owner.
 
@@ -34,9 +36,9 @@ Run the commands below in the same shell. Pass the verified ZIP to
 from the package.
 
 ```sh
-OTP_SHA='dfc049139603ecd69cb4f3cc62c573c86364f19b01f11f9aafab7bec8ff48f5a'
+OTP_SHA='8ba981f62d8b17ca12b16bb513209e1fa590b2ec357aab972b8f7727da54be99'
 sudo python3 aio_install.py --inspect \
-  --package ./passwords_otp-1.2.0.zip \
+  --package ./passwords_otp-1.3.0.zip \
   --sha256 "$OTP_SHA"
 ```
 
@@ -52,7 +54,7 @@ sudo docker exec -u www-data nextcloud-aio-nextcloud \
   php /var/www/html/occ group:info 'otp-pilot' --output=json
 
 sudo python3 aio_install.py --preflight \
-  --package ./passwords_otp-1.2.0.zip \
+  --package ./passwords_otp-1.3.0.zip \
   --sha256 "$OTP_SHA" \
   --group 'otp-pilot'
 ```
@@ -65,7 +67,7 @@ Read the receipt, verify the backup and review the [WebUI token residual risk](S
 
 ```sh
 sudo python3 aio_install.py --install \
-  --package ./passwords_otp-1.2.0.zip \
+  --package ./passwords_otp-1.3.0.zip \
   --sha256 "$OTP_SHA" \
   --group 'otp-pilot' \
   --confirm-production \
@@ -74,7 +76,7 @@ sudo python3 aio_install.py --install \
   --accept-browser-token-risk
 ```
 
-Look for `AIO_INSTALL_PASS: 1.2.0`. The installer stages only `passwords_otp` in the persistent `custom_apps` volume, checks file hashes, enables the app through `occ` and verifies group scope. No SQL patch or container restart is intended.
+Look for `AIO_INSTALL_PASS: 1.3.0`. The installer stages only `passwords_otp` in the persistent `custom_apps` volume, checks file hashes, enables the app through `occ` and verifies group scope. No SQL patch or container restart is intended.
 
 If it prints `STOP`, inspect the transaction journal and effective app registration before retrying.
 
@@ -82,7 +84,7 @@ If it prints `STOP`, inspect the transaction journal and effective app registrat
 
 ```sh
 sudo python3 aio_install.py --verify \
-  --package ./passwords_otp-1.2.0.zip \
+  --package ./passwords_otp-1.3.0.zip \
   --sha256 "$OTP_SHA"
 
 sudo docker exec -u www-data nextcloud-aio-nextcloud \
@@ -99,7 +101,7 @@ Retain the exact installed ZIP, corresponding source commit, checksum, scripts a
 
 ```sh
 sudo python3 aio_install.py --rollback \
-  --package ./passwords_otp-1.2.0.zip \
+  --package ./passwords_otp-1.3.0.zip \
   --sha256 "$OTP_SHA" \
   --confirm-production \
   --ack-aio-backup

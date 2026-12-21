@@ -1,12 +1,12 @@
 # Compatibility and supported scope
 
-## Release build 1.3.0
+## Current published version 1.3.0
 
-This build targets Nextcloud 35, PHP 8.3–8.5 and the same Passwords maintenance range as 1.2.0. See [1.3.0 compatibility](RELEASE_1.3.0.md#compatibility-and-upgrade).
+Use Nextcloud 35, PHP 8.3–8.5 and stable Passwords 2026.11.20–2026.11.29. The installer tools require Passwords 2026.11.20. See [1.3.0 compatibility](RELEASE_1.3.0.md#compatibility-and-upgrade).
 
 The [single-tab guard](USER_GUIDE.md#one-active-otp-tab) requires HTTPS and access to the browser's Web Locks API. A missing or restricted API prevents vault startup. Close tabs running the earlier build before testing an upgrade, since those pages do not request the reservation.
 
-## Current published version 1.2.0
+## Previous published version 1.2.0
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
 
@@ -77,8 +77,8 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.3.0** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.3.1-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 
-Published 1.1.3 uses German. The [language support in 1.1.4 and 1.2.0](LOCALIZATION.md) covers German and English selected by browser preference, with separate Nextcloud shell language settings. Responsive layouts and automated checks improve coverage, but native browser zoom, assistive-technology behavior and complete WCAG conformance require separate evidence.
+Published 1.1.3 uses German. The [language support in 1.1.4, 1.2.0 and 1.3.0](LOCALIZATION.md) covers German and English selected by browser preference, with separate Nextcloud shell language settings. Responsive layouts and automated checks improve coverage, but native browser zoom, assistive-technology behavior and complete WCAG conformance require separate evidence.

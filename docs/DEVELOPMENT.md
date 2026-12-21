@@ -1,6 +1,6 @@
 # Development and local verification
 
-The current [1.2.0 release](RELEASE_1.2.0.md) uses `app-120`. The [production AIO record](VALIDATION_1.2.0.md) covers the manual upgrade from 1.1.4. This checkout builds [1.3.0](RELEASE_1.3.0.md) with `app-130`.
+The current [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. Development on `main` uses **1.3.1-dev** and `app-131-dev`. The [production AIO record](VALIDATION_1.2.0.md) covers the earlier upgrade from 1.1.4 to 1.2.0.
 
 Published **1.1.3** added branding and direct code copying. The [release and verification record](VALIDATION_1.1.3.md) binds the package and acceptance evidence to their source revisions. Published **1.1.2** added enforced Passwords prerequisites and deterministic tar.gz distribution to the Nextcloud Vue edition. The prior five-point 1.1.0 localhost acceptance alone did not verify the new lifecycle changes; a subsequent [1.1.2 localhost report](LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) records successful upgrade and normal disable/reenable checks. Negative and destructive lifecycle paths still require separate testing. Reproduce the historical public **v1.0.0** only from its pinned tag and matching tooling; the current source and installer reject a 1.0.0 archive.
 
@@ -28,7 +28,7 @@ npm run test:php
 git ls-files -z -- '*.php' | xargs -0 -n1 php -l
 npm audit --audit-level=low
 npm run build
-node --check js/app-130.mjs
+node --check js/app-131-dev.mjs
 ```
 
 The browser suite needs the **fresh production build** from the preceding step. A separate Python environment can be prepared as follows:
@@ -75,8 +75,8 @@ Use synthetic users and OTP seeds. Do not run production installation scripts to
 
 `npm run build` compiles Vue Single File Components into `.build/vite/` using pinned Vite and the official `@vitejs/plugin-vue` plugin. The build checks the output before copying assets to the paths Nextcloud serves. It exposes these files:
 
-- `js/app-130.mjs`
-- `css/app-130.css`
+- `js/app-131-dev.mjs`
+- `css/app-131-dev.css`
 - `.build/bundle-modules.json`, a local provenance record for the contributing npm modules and output hashes, production mode, complete source input hashes and allowed build module paths.
 
 The JS module includes libsodium even for vaults without client-side encryption. The pinned Passwords client's default class loader imports it for the master-password challenge, keychains and encryption. At the time of review the module was about 1.10 MB (368 kB gzip). A lazy split requires testing the challenge and CSE paths as well as extending the fixed asset inventory, Nextcloud module delivery and archive verification.
@@ -93,8 +93,8 @@ Verify both archives from their output directory; the checksum files use relativ
 
 ```sh
 cd .build/package
-sha256sum -c passwords_otp-1.3.0.zip.sha256
-sha256sum -c passwords_otp-1.3.0.tar.gz.sha256
+sha256sum -c passwords_otp-1.3.1-dev.zip.sha256
+sha256sum -c passwords_otp-1.3.1-dev.tar.gz.sha256
 ```
 
 The package generator refuses an existing output directory, a dirty checkout, stale asset/module evidence, source/config/lock changes since compilation, changed or missing dependency notices, unsafe paths or an unexpected runtime file. The source commit and clean checkout are rechecked after packaging, before writing output. It records the exact **`source_commit`** and every payload hash in `BUILD.json`, with **`production_approved=false`**. Two constructions of each archive must be identical; that comparison is separate from compiling the frontend twice. Both archives have exactly one `passwords_otp/` root and identical runtime payloads. The ordinary artifacts are unsigned. The separate [App Store signing procedure](APPSTORE_PACKAGING.md) requires real certificate trust verification and an archive signature.
@@ -109,8 +109,8 @@ daemon. The container uses `linux/amd64`. Docker needs amd64 emulation on ARM.
 The host does not need Node.js, npm, Python or a matching zlib version.
 
 ```sh
-git fetch origin tag v1.2.0
-bash scripts/release-container.sh v1.2.0
+git fetch origin tag v1.3.0
+bash scripts/release-container.sh v1.3.0
 ```
 
 The default output is `.build/reproducible/<source-commit>/`. Pass a new
@@ -127,7 +127,7 @@ the source checksum for classic zlib. The versions are **Node.js 24.24.0**,
 compares all output files from two clean builds of the same commit and checks
 the rebuilt v1.1.4 archives against the published SHA-256 values. Keep this
 reference check when refreshing the toolchain. For the example above, compare
-the output with the [v1.2.0 checksums](RELEASE_1.2.0.md#verification-scope).
+the output with the [v1.3.0 checksums](RELEASE_1.3.0.md#verification-scope).
 
 ## Compare a rebuild with a release
 
@@ -251,14 +251,14 @@ needs the matching ZIP and `--sha256` when it runs outside a source checkout.
 
 - `scripts/local.py --build` runs locked installation, JS/client tests, audit, Python tests, two production builds and checked packaging for an exact clean commit. Run PHP and browser checks separately as shown above; the build receipt is not a full live-server acceptance.
 - `scripts/local.py --preflight`, `--install` and `--verify` target the previously configured **localhost-only MariaDB/PHP 8.5 fixture**. Its historical container names and volume layout are local assumptions. It must not be pointed at an unrelated fixture or changed simply to bypass a mismatch.
-- `scripts/deploy.py` is a legacy **localhost test** upgrade/rollback tool. Its supported file/asset mappings include the 1.1.0 candidate, 1.1.1, 1.1.2, 1.1.3, 1.1.4 and 1.2.0. Its scope is the isolated localhost fixture. The new dependency migration/job state must be accounted for in rollback; consult its version-specific validation record.
-- `scripts/aio_install.py` supports an explicitly scoped **first install only** and rejects an existing `passwords_otp` app. Use the package and installer scripts from the same version. Use the v1.2.0 tag with the published 1.2.0 ZIP. See the [AIO instructions](AIO_MANUAL_INSTALL.md).
+- `scripts/deploy.py` is a legacy **localhost test** upgrade/rollback tool. Its supported file/asset mappings include the 1.1.0 candidate, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.2.0 and 1.3.0. Its scope is the isolated localhost fixture. The new dependency migration/job state must be accounted for in rollback; consult its version-specific validation record.
+- `scripts/aio_install.py` supports an explicitly scoped **first install only** and rejects an existing `passwords_otp` app. Use the package and installer scripts from the same version. Use the v1.3.0 tag with the published 1.3.0 ZIP. See the [AIO instructions](AIO_MANUAL_INSTALL.md).
 - The migration's disposable Nextcloud fixture and its observed results are described separately in the [migration report](NEXTCLOUD_VUE_MIGRATION.md). Do not transfer historical v1.0.0 test totals or database compatibility claims to the current release.
 
 ## Release coordination
 
-The release build uses **1.3.0** with the `app-130` asset basename. The [1.2.0 release](RELEASE_1.2.0.md) uses `app-120`. After tagging a stable release, immediately advance `main` to the next development version and include the suffix in the asset basename. Update app metadata, package/lock versions, output names, build markers, tests and inventory together. The next stable version sorts after its development version in Nextcloud. [Nextcloud release process](https://docs.nextcloud.com/server/stable/developer_manual/app_publishing_maintenance/release_process.html) Run the final checks on the final source commit, then bind any candidate archive to that commit. Publishing a source branch or a verification ZIP does not publish a release.
+The [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. The development build uses `app-131-dev`. After tagging a stable release, immediately advance `main` to the next development version and include the suffix in the asset basename. Update app metadata, package/lock versions, output names, build markers, tests and inventory together. The next stable version sorts after its development version in Nextcloud. [Nextcloud release process](https://docs.nextcloud.com/server/stable/developer_manual/app_publishing_maintenance/release_process.html) Run the final checks on the final source commit, then bind any candidate archive to that commit. Publishing a source branch or a verification ZIP does not publish a release.
 
 The superseded `release/v1.0.1-appinfo-schema` branch was deleted on 2026-11-20. The candidate commit is still accessible through [PR #5](https://github.com/RamonP12/nextcloud-passwords-otp-extension/pull/5) and the resolved metadata change is in the published Vue line. See [issue #2](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/2).
 
-Version 1.1.2 incorporates reviewed TAR/signing preparation and corrects the signature-path assumption in draft PR #9. The published v1.2.0 packages remain unsigned for Nextcloud. Track App Store publication in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14). AIO/PostgreSQL acceptance and dependency lifecycle checks on the maintainer's localhost remain distinct from synthetic contract tests.
+Version 1.1.2 incorporates reviewed TAR/signing preparation and corrects the signature-path assumption in draft PR #9. The published v1.3.0 packages remain unsigned for Nextcloud. Track App Store publication in [#14](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/14). AIO/PostgreSQL acceptance and dependency lifecycle checks on the maintainer's localhost remain distinct from synthetic contract tests.

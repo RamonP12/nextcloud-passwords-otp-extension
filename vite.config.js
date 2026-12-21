@@ -53,14 +53,14 @@ function bundleInventory() {
         generateBundle: {
             order: 'post',
             handler(_options, bundle) {
-                const css = bundle['css/app-130.css'];
+                const css = bundle['css/app-131-dev.css'];
                 if (css?.type !== 'asset' || typeof css.source !== 'string') {
                     throw new Error('Missing final CSS asset for installer marker');
                 }
                 // CSS minification removes source comments. Preserve the
                 // installer's fixed build sentinel in the final output before
                 // writeBundle binds the emitted bytes to source/module hashes.
-                css.source = '/*! PASSWORDS_OTP_CSS_130_VERIFIED */\n' + css.source;
+                css.source = '/*! PASSWORDS_OTP_CSS_131_DEV_VERIFIED */\n' + css.source;
             },
         },
         writeBundle({dir}, bundle) {
@@ -70,7 +70,7 @@ function bundleInventory() {
             const modules = new Set();
             const buildModules = new Set();
             for (const [path, item] of Object.entries(bundle)) {
-                if (!['js/app-130.mjs', 'css/app-130.css'].includes(path)) {
+                if (!['js/app-131-dev.mjs', 'css/app-131-dev.css'].includes(path)) {
                     throw new Error(`Unexpected runtime asset: ${path}`);
                 }
                 const bytes = readFileSync(resolve(dir, path));
@@ -132,11 +132,11 @@ export default defineConfig({
                 input: 'src/main.js',
                 output: {
                     intro: `const appName = "passwords_otp"; const appVersion = ${JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version)};`,
-                    entryFileNames: 'js/app-130.mjs',
+                    entryFileNames: 'js/app-131-dev.mjs',
                     codeSplitting: false,
                     assetFileNames: info => {
                         if (!info.names.every(name => name.endsWith('.css'))) throw new Error('Unexpected non-CSS runtime asset');
-                        return 'css/app-130.css';
+                        return 'css/app-131-dev.css';
                     },
                 },
             },

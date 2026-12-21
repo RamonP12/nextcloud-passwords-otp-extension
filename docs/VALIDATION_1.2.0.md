@@ -22,7 +22,7 @@ briefly disabled while its files were replaced.
    activation scope. On AIO, run `occ` as `www-data` in the Nextcloud
    container. Check `occ status --output=json`, `occ app:getpath passwords_otp`
    and `occ config:app:get passwords_otp enabled`.
-2. **Verify and stage the package.** Check the [release downloads](INSTALLATION.md#current-github-release-120),
+2. **Verify and stage the package.** Check the [release downloads](INSTALLATION.md#previous-github-release-120),
    the source commit and the 16 payload hashes in `BUILD.json`. Stage the
    compiled `passwords_otp/` directory separately on the same persistent
    volume and keep a copy of 1.1.4.
