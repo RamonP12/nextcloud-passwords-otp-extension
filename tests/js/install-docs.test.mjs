@@ -129,7 +129,16 @@ test('GitHub Actions verifies pull requests, main pushes and manual dispatch', (
     assert.match(workflow, /^  pull_request:\n    branches: \[main\]/m);
     assert.doesNotMatch(workflow, /^  pull_request_target:/m);
     assert.match(workflow, /^permissions:\n  contents: read/m);
+    assert.match(workflow, /^    tags: \['v\*'\]/m);
+    assert.match(workflow, /github\.event\.pull_request\.base\.sha \|\| github\.event\.before/);
+    assert.match(workflow, /run: node --test tests\/js\/install-docs\.test\.mjs/);
+    assert.match(workflow, /python3 tests\/integration\/nextcloud_lifecycle\.py --fetch-sources/);
+    assert.doesNotMatch(workflow, /paths-ignore:|continue-on-error:|: write\b/);
+    const candidate = workflow.split('  candidate:')[1];
+    assert.match(candidate, /needs: \[plan, checks, desktop\]/);
+    assert.match(candidate, /if: needs\.plan\.outputs\.scope == 'full'/);
     const desktop = workflow.split('  desktop:')[1].split('  candidate:')[0];
+    assert.match(desktop, /if: needs\.plan\.outputs\.scope == 'full' \|\| needs\.plan\.outputs\.scope == 'frontend'/);
     assert.ok(desktop.indexOf('npm ci') < desktop.indexOf('npm run build'));
     assert.ok(desktop.indexOf('npm run build') < desktop.indexOf('tests/browser/desktop.py'));
     assert.match(read('scripts/release.py'), /public-source-baseline/);
