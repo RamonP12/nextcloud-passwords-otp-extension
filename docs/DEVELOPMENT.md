@@ -1,6 +1,6 @@
 # Development and local verification
 
-The current [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. Development on `main` uses **1.3.1-dev** and `app-131-dev`. The [production AIO record](VALIDATION_1.2.0.md) covers the earlier upgrade from 1.1.4 to 1.2.0.
+The current [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. Development on `main` uses **1.3.1-dev** and `app-131-dev`. See the production AIO records for [1.3.0](VALIDATION_1.3.0.md) and [1.2.0](VALIDATION_1.2.0.md).
 
 Published **1.1.3** added branding and direct code copying. The [release and verification record](VALIDATION_1.1.3.md) binds the package and acceptance evidence to their source revisions. Published **1.1.2** added enforced Passwords prerequisites and deterministic tar.gz distribution to the Nextcloud Vue edition. The prior five-point 1.1.0 localhost acceptance alone did not verify the new lifecycle changes; a subsequent [1.1.2 localhost report](LOCAL_ACCEPTANCE_v1.1.2_2026-11-19.md) records successful upgrade and normal disable/reenable checks. Negative and destructive lifecycle paths still require separate testing. Reproduce the historical public **v1.0.0** only from its pinned tag and matching tooling; the current source and installer reject a 1.0.0 archive.
 
@@ -258,6 +258,12 @@ needs the matching ZIP and `--sha256` when it runs outside a source checkout.
 ## Release coordination
 
 The [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. The development build uses `app-131-dev`. After tagging a stable release, immediately advance `main` to the next development version and include the suffix in the asset basename. Update app metadata, package/lock versions, output names, build markers, tests and inventory together. The next stable version sorts after its development version in Nextcloud. [Nextcloud release process](https://docs.nextcloud.com/server/stable/developer_manual/app_publishing_maintenance/release_process.html) Run the final checks on the final source commit, then bind any candidate archive to that commit. Publishing a source branch or a verification ZIP does not publish a release.
+
+For manual AIO upgrades, follow the [upgrade checklist](INSTALLATION.md#manual-aio-upgrade).
+Record the activation scope, package and asset hashes, core scan after the
+swap, browser checks and final scan after cleanup. Keep site identifiers and
+temporary paths out of public records. Document any [integrity warning](VALIDATION_1.3.0.md#core-integrity-incident)
+and its resolution separately from the package checks.
 
 The superseded `release/v1.0.1-appinfo-schema` branch was deleted on 2026-11-20. The candidate commit is still accessible through [PR #5](https://github.com/RamonP12/nextcloud-passwords-otp-extension/pull/5) and the resolved metadata change is in the published Vue line. See [issue #2](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/2).
 

@@ -28,7 +28,7 @@ See [Development](docs/DEVELOPMENT.md) for the isolated Playwright environment, 
 
 GitHub Actions checks pull requests targeting `main` and pushes to `main`. Report local and hosted results for the exact commits and environments tested.
 
-Real Nextcloud integration is separate from synthetic unit/browser tests. See [1.2.0 production AIO verification](docs/VALIDATION_1.2.0.md), [1.1.4 verification](docs/VALIDATION_1.1.4.md), [1.1.3 verification](docs/VALIDATION_1.1.3.md), [1.1.2 verification](docs/VALIDATION_1.1.2.md), [dependency lifecycle](docs/DEPENDENCY_LIFECYCLE.md), [historical 1.1.1 verification](docs/VALIDATION_VUE_1.1.1.md), the [migration report](docs/NEXTCLOUD_VUE_MIGRATION.md) and [historical candidate validation](docs/VALIDATION_VUE_1.1.0.md) for each fixture and its evidence. The legacy localhost deployment tools depend on a specific previous fixture and are not production installers or general upgrade tools.
+Real Nextcloud integration is separate from synthetic unit/browser tests. See [1.3.0 production AIO verification](docs/VALIDATION_1.3.0.md), [1.2.0 production AIO verification](docs/VALIDATION_1.2.0.md), [1.1.4 verification](docs/VALIDATION_1.1.4.md), [1.1.3 verification](docs/VALIDATION_1.1.3.md), [1.1.2 verification](docs/VALIDATION_1.1.2.md), [dependency lifecycle](docs/DEPENDENCY_LIFECYCLE.md), [historical 1.1.1 verification](docs/VALIDATION_VUE_1.1.1.md), the [migration report](docs/NEXTCLOUD_VUE_MIGRATION.md) and [historical candidate validation](docs/VALIDATION_VUE_1.1.0.md) for each fixture and its evidence. The legacy localhost deployment tools depend on a specific previous fixture and are not production installers or general upgrade tools.
 
 ## Pull requests
 

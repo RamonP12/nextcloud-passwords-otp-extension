@@ -38,7 +38,7 @@ The [localized interface](docs/LOCALIZATION.md) selects German or English from t
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
 | Passwords integration | 1.1.4, 1.2.0 and 1.3.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
-| Version 1.3.0 | [Build and public downloads verified](docs/RELEASE_1.3.0.md#verification-scope). The isolated Nextcloud lab covered the preceding development build. A production upgrade from 1.2.0 is still unverified. |
+| Version 1.3.0 | [Build and public downloads verified](docs/RELEASE_1.3.0.md#verification-scope). [One production AIO upgrade from 1.2.0](docs/VALIDATION_1.3.0.md) passed all 21 browser checks and the final core integrity check. |
 | Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). The [1.1.4 → 1.2.0 upgrade](docs/VALIDATION_1.2.0.md) passed on one production AIO installation with Nextcloud 35.0.3.2 and Passwords 2026.11.20. |
 | Version 1.1.4 | [Localhost acceptance and automated checks](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.1.4) and the [production AIO upgrade](docs/VALIDATION_1.1.4.md#maintainer-confirmed-production-aio-upgrade-2026-11-20) passed. |
 | Version 1.1.3 | [Published release and verification on MariaDB, SQLite and PostgreSQL with Redis](docs/VALIDATION_1.1.3.md) |
@@ -53,7 +53,7 @@ The earlier v1.0.0 results are historical evidence, not test results for the Vue
 
 Start with [package selection and checksums](docs/INSTALLATION.md). The dependency migration checks prerequisites and adds no OTP data tables.
 
-- **Upgrading OTP 1.2.0** — use the compiled TAR.GZ and follow the [1.3.0 upgrade guidance](docs/RELEASE_1.3.0.md#compatibility-and-upgrade). Close existing OTP tabs before switching versions.
+- **Upgrading OTP 1.2.0** — use the compiled TAR.GZ and follow the [manual AIO upgrade checklist](docs/INSTALLATION.md#manual-aio-upgrade). Close existing OTP tabs before switching versions.
 - **First installation on an AIO test instance** — use the ZIP and [`v1.3.0` tagged scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0) together. The [AIO first-install tool](docs/AIO_MANUAL_INSTALL.md) refuses existing OTP installations.
 
 The Nextcloud server needs the compiled application assets and PHP files; **Node.js and npm are build-time tools**, not production server requirements.

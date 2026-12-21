@@ -8,8 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = name => readFileSync(path.join(ROOT, name), 'utf8');
 const exists = name => existsSync(path.join(ROOT, name));
 const publishedVersion = '1.3.0';
-const acceptedVersion = '1.2.0';
-const validation = `docs/VALIDATION_${acceptedVersion}.md`;
+const acceptedVersions = ['1.2.0', '1.3.0'];
 
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
@@ -56,18 +55,36 @@ test('the package instructions identify the published commit and archive hashes'
     }
 });
 
-test('production acceptance links to the published TAR and keeps the development build separate', () => {
-    const record = read(validation);
-    const notes = `docs/RELEASE_${acceptedVersion}.md`;
-    for (const name of ['README.md', 'CHANGELOG.md', '.github/SECURITY.md', notes, 'docs/INSTALLATION.md', 'docs/COMPATIBILITY.md']) {
-        const target = path.relative(path.dirname(name), validation).split(path.sep).join('/');
-        assert.ok(read(name).includes(`](${target}`), name);
+for (const version of acceptedVersions) {
+    test(`production acceptance for ${version} links to its published TAR and commit`, () => {
+        const validation = `docs/VALIDATION_${version}.md`;
+        const record = read(validation);
+        const notes = `docs/RELEASE_${version}.md`;
+        for (const name of ['README.md', 'CHANGELOG.md', '.github/SECURITY.md', notes, 'docs/INSTALLATION.md', 'docs/COMPATIBILITY.md']) {
+            const target = path.relative(path.dirname(name), validation).split(path.sep).join('/');
+            assert.ok(read(name).includes(`](${target}`), name);
+        }
+        const source = read(notes).match(/\/commit\/([0-9a-f]{40})\)/)?.[1];
+        assert.ok(source && record.includes(source));
+        assert.ok(record.includes(`passwords_otp-${version}.tar.gz`));
+        assert.ok(record.includes('production_approved=false'));
+        assert.ok(!record.includes(JSON.parse(read('package.json')).version));
+    });
+}
+
+test('1.3.0 acceptance and manual AIO guidance cover the verified package and core rescan', () => {
+    const record = read('docs/VALIDATION_1.3.0.md');
+    const notes = read('docs/RELEASE_1.3.0.md');
+    const row = notes.split('\n').find(line => line.startsWith('| `passwords_otp-1.3.0.tar.gz` | '));
+    const digest = row?.match(/[0-9a-f]{64}/)?.[0];
+    assert.ok(digest && record.includes(digest));
+    const checklist = read('docs/INSTALLATION.md').split('## Manual AIO upgrade\n')[1]?.split('\n## ')[0];
+    assert.ok(checklist?.includes('VALIDATION_1.3.0.md#core-integrity-incident'));
+    assert.ok(record.includes('INSTALLATION.md#manual-aio-upgrade'));
+    for (const section of [record, checklist]) {
+        assert.ok(section.includes('occ integrity:check-core'));
+        assert.match(section, /rescan/i);
     }
-    const source = read(notes).match(/\/commit\/([0-9a-f]{40})\)/)?.[1];
-    assert.ok(source && record.includes(source));
-    assert.ok(record.includes(`passwords_otp-${acceptedVersion}.tar.gz`));
-    assert.ok(record.includes('production_approved=false'));
-    assert.ok(!record.includes(JSON.parse(read('package.json')).version));
 });
 
 test('published AIO commands retain SHA, group and matching-version boundaries', () => {

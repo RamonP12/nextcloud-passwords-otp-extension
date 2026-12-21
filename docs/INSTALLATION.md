@@ -8,7 +8,7 @@ Choose the archive for your installation, its matching `.sha256` file and
 
 | Starting point | Package and instructions |
 | --- | --- |
-| Existing OTP 1.2.0 | Use `passwords_otp-1.3.0.tar.gz` and follow the [upgrade guidance](RELEASE_1.3.0.md#compatibility-and-upgrade). A production upgrade to 1.3.0 has yet to be verified. |
+| Existing OTP 1.2.0 | Use `passwords_otp-1.3.0.tar.gz` and follow the [manual AIO upgrade checklist](#manual-aio-upgrade). See the [production result](VALIDATION_1.3.0.md). |
 | Disposable AIO instance without OTP | Use `passwords_otp-1.3.0.zip` with the [v1.3.0 installer scripts](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/v1.3.0/scripts). The [first-install tool](AIO_MANUAL_INSTALL.md) refuses existing deployments. |
 
 In the download directory, check the manifest and run the command for your archive.
@@ -28,6 +28,52 @@ Confirm that the manifest identifies `passwords_otp` version `1.3.0` at
 `fabeadce116b2ed90f1935cc0c68a1b15fdc2be1`. Stop on any mismatch.
 Review [compatibility and upgrade requirements](RELEASE_1.3.0.md#compatibility-and-upgrade)
 and [verification scope](RELEASE_1.3.0.md#verification-scope) before proceeding.
+
+## Manual AIO upgrade
+
+Use the compiled TAR.GZ for an existing installation. The [1.3.0 production record](VALIDATION_1.3.0.md) describes one accepted upgrade. For later releases,
+use the target version's compatibility notes, hashes and asset names.
+
+1. **Record the starting state.** Close old OTP tabs. Run `occ` as `www-data`
+   in the Nextcloud container. Check `occ status --output=json` and
+   `occ integrity:check-core -v`. Resolve pre-existing issues before proceeding.
+   Record both app versions, `occ app:getpath passwords_otp` and
+   `occ config:app:get passwords_otp enabled`, including any group IDs.
+2. **Protect recovery.** Confirm a recoverable backup. Keep a verified copy
+   of the old app, its version and activation scope on the host outside the
+   web root. Check the target archive and manifest against the release, then
+   verify the extracted payload before disabling OTP.
+3. **Prepare the swap.** Keep downloads and backups outside `/var/www/html`.
+   Check that the staged app and the live app are on the same filesystem
+   before relying on a rename. A container temporary directory can be on a
+   different filesystem. If the volume layout requires a temporary directory
+   inside the web root, keep it private and limit its lifetime to the swap.
+4. **Replace only OTP.** Run `occ app:disable passwords_otp` and confirm
+   OTP is disabled and Passwords remains enabled. Exchange the app directories.
+   Immediately move the staging directory, old app and any temporary archive
+   outside the web root. Retain the verified host backup throughout. If a step
+   fails, inspect the paths and registration before retrying.
+5. **Restore access.** Run `occ app:enable passwords_otp` for a previously
+   all-user installation. For restricted access, pass the recorded groups
+   explicitly with `--groups`. Stop if the original scope is unclear.
+   Verify the registered version, access scope, installed files and HTTPS
+   responses for the versioned JavaScript and CSS against `BUILD.json`.
+6. **Check core integrity before browser acceptance.** Run
+   `occ integrity:check-core -v`. If the scanner reports `Permission denied`,
+   identify the exact path and check for [leftover staging files](VALIDATION_1.3.0.md#core-integrity-incident).
+   Move confirmed upgrade leftovers outside the web root. Keep private
+   directories restricted and integrity checks enabled. Repeat the check
+   and use **Administration → Overview → Rescan** for a displayed warning.
+   Investigate any remaining errors separately.
+7. **Finish the upgrade.** Check vault access, masking, copying and the
+   release-specific features. Remove only confirmed temporary copies.
+   Run `occ integrity:check-core -v` again after cleanup. Confirm container
+   health, both app versions, activation scope, `maintenance=false` and
+   `needsDbUpgrade=false`.
+
+See the Nextcloud documentation for [AIO commands](https://github.com/nextcloud/all-in-one#how-to-run-occ-commands),
+[core integrity check](https://docs.nextcloud.com/server/stable/admin_manual/occ_files.html#integrity-check)
+and [administration rescan](https://docs.nextcloud.com/server/stable/admin_manual/issues/code_signing.html).
 
 ## Previous GitHub release 1.2.0
 
