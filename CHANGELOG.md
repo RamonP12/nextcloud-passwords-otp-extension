@@ -14,6 +14,10 @@ All notable changes to the publicly maintained project are documented here. The 
 - Separate a missing Nextcloud login, denied access and an unavailable check in the [session-status endpoint](docs/ARCHITECTURE.md#session-status-decisions). A focus change cannot override a confirmed session change or access denial for the current vault.
 - [Explain a failed Nextcloud session check](docs/USER_GUIDE.md#understand-a-session-check-failure) in German or English. Show a local support line with the check stage, reason and available HTTP status. Preserve the lock and uncertain-save warning.
 
+### Production verification
+
+The [1.2.0 → 1.3.0 production AIO upgrade](docs/VALIDATION_1.3.0.md) passed all 21 browser checks. The [upgrade checklist](docs/INSTALLATION.md#manual-aio-upgrade) now covers removal of temporary files from the web root and verification of core integrity after the swap and cleanup.
+
 ## [1.2.0] – Vault locking, masked codes and sharing updates (2026-12-16)
 
 [Release notes and verification scope](docs/RELEASE_1.2.0.md)

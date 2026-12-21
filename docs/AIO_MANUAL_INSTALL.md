@@ -1,6 +1,6 @@
 # Manual AIO first-install tooling
 
-**Already running OTP 1.2.0?** See the [manual upgrade guidance for 1.3.0](RELEASE_1.3.0.md#compatibility-and-upgrade).
+**Already running OTP 1.2.0?** Use the [manual AIO upgrade checklist](INSTALLATION.md#manual-aio-upgrade) for 1.3.0.
 
 For earlier versions, follow the [manual 1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md#app-only-upgrade-procedure)
 with the compiled TAR.GZ. The [previous procedure](VALIDATION_1.1.4.md)
@@ -12,8 +12,7 @@ Evaluate the ZIP installer on a **disposable AIO/PostgreSQL instance without OTP
 It defaults to Nextcloud **35.0.2** and requires PHP 8.3–8.5, Passwords
 **2026.11.20** installed and enabled, a writable persistent `custom_apps`
 volume, a local Docker engine, Python 3.10+ and an existing group for this pilot.
-The [earlier 1.1.4 → 1.2.0 production upgrade](VALIDATION_1.2.0.md) used a different procedure on
-Nextcloud 35.0.3.2. Live first-install verification on the full AIO stack is open.
+The [1.2.0 → 1.3.0 production upgrade](VALIDATION_1.3.0.md) used the manual TAR.GZ procedure. Live first-install verification on the full AIO stack is open.
 
 **No production upgrade path is introduced by this tool.** It rejects existing
 OTP files or registration. Rollback requires an installation recorded by this

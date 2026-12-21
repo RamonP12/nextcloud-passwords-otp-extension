@@ -30,7 +30,9 @@ Passwords and OTP secrets stored in the same vault may be compromised together. 
 
 ## Operations and compatibility
 
-The [production AIO upgrade](VALIDATION_1.2.0.md) used the compiled TAR.GZ on one installation. The separate [ZIP installer](AIO_MANUAL_INSTALL.md) verifies the supplied digest and records the manifest's source commit. It requires an existing group or explicit all-user scope. It does not upgrade an existing OTP app. Rollback normally requires the exact recorded installation; emergency disable after an AIO update still requires the same persistent app volume, original receipt and unchanged own files, and does not restore database state.
+The [1.3.0 production AIO upgrade](VALIDATION_1.3.0.md) used the compiled TAR.GZ. A private staging directory in the web root blocked the core scan. Follow the [upgrade checklist](INSTALLATION.md#manual-aio-upgrade) to remove temporary files from the scan path while keeping the backup private.
+
+The separate [ZIP installer](AIO_MANUAL_INSTALL.md) verifies the supplied digest and records the manifest's source commit. It requires an existing group or explicit all-user scope. It does not upgrade an existing OTP app. Rollback normally requires the exact recorded installation; emergency disable after an AIO update still requires the same persistent app volume, original receipt and unchanged own files, and does not restore database state.
 
 The PHP adapter uses **internal, potentially unstable Passwords interfaces** (ApiTokenHelper, EnvironmentService). Newer upstream versions must be tested independently. No general third-party production certification, App Store signing or security audit is claimed.
 

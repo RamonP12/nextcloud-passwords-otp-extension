@@ -6,6 +6,12 @@ Use Nextcloud 35, PHP 8.3–8.5 and stable Passwords 2026.11.20–2026.11.29. Th
 
 The [single-tab guard](USER_GUIDE.md#one-active-otp-tab) requires HTTPS and access to the browser's Web Locks API. A missing or restricted API prevents vault startup. Close tabs running the earlier build before testing an upgrade, since those pages do not request the reservation.
 
+The [1.2.0 → 1.3.0 upgrade](VALIDATION_1.3.0.md) passed on one production
+AIO installation with Nextcloud **35.0.4.3**, PHP CLI **8.4.29** and
+Passwords **2026.11.20**. The maintainer used the compiled TAR.GZ and
+preserved all-user access. Restricted groups, the ZIP first-install tool
+and a production rollback require separate verification.
+
 ## Previous published version 1.2.0
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.
