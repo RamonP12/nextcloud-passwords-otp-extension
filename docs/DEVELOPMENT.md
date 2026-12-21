@@ -214,7 +214,18 @@ the same compressed bytes. [Issue #16](https://github.com/RamonP12/nextcloud-pas
 
 ## GitHub Actions
 
-The verification workflow uses standard GitHub-hosted Ubuntu runners with read-only repository permissions. Pull requests targeting `main`, pushes to `main` and manual dispatch trigger it. GitHub provides standard runner usage free for public repositories. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+The [verification workflow](../.github/workflows/ci.yml) runs with read-only repository permissions on pull requests targeting `main`, pushes to `main`, `v*` tag pushes and manual dispatch. **Run workflow** always requests full verification. The first job tests the [scope selector](../scripts/ci_scope.py) and reports the selected scope in the run summary.
+
+| Changes in a development checkout | Checks |
+| --- | --- |
+| Documentation only (Markdown under `docs/` and selected project and policy files) | Installation, release, acceptance and documentation consistency tests with Node.js, without npm installation |
+| Frontend only (`src/`, JS, client or browser tests) | Locked dependencies, JavaScript, pinned client, Python, npm audit, deterministic build and packaging, compiled Chromium suite |
+| PHP only (`.php` under `lib/` or `tests/php/`) | JS interface and documentation contracts, Python tests, PHP lint and contracts including incompatible APIs, [Nextcloud component integration](../tests/integration/LIFECYCLE.md) |
+| Full verification | All of the above plus independent container builds, historical archive reproduction and the verification artifact |
+
+The comparison covers the entire tested pull request merge against its base or the previous push tip against the new `main` tip. A move counts as both removal and addition. Mixed areas, templates, app metadata, packaged notices, dependency, workflow and tooling changes, unknown paths, missing history and empty comparisons all select full verification. Only matching `x.y.z-dev` versions in both metadata files qualify for a reduced scope. Release versions and tags always run the full suite when triggered.
+
+The component test checks the downloaded Nextcloud 35.0.2 sources against pinned sizes and SHA-256 values before running PHP with controlled services. The separate weekly audit remains active even when individual changes skip npm.
 
 Report the result of the actual workflow run for the tested commit. The hosted artifact is an unsigned verification package. Live Nextcloud and AIO acceptance are separate checks. Routine Dependabot version-update PRs are paused by the zero limits in [Dependabot configuration](../.github/dependabot.yml). Security alerts and security-update PRs use separate repository settings.
 

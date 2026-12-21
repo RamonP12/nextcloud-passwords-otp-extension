@@ -2,6 +2,7 @@ name: Verify Passwords OTP
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,8 +12,40 @@ concurrency:
   group: otp-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  plan:
+    name: Select verification scope and check documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.select.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify scope selection
+        run: python3 -m unittest discover -s tests/python -p test_ci_scope.py -v
+      - id: select
+        name: Compare the tested tree with the pull request base or previous main
+        env:
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          scope="$(python3 scripts/ci_scope.py)"
+          case "$scope" in docs|php|frontend|full) ;; *) exit 1 ;; esac
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Verification scope: **$scope**" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.select.outputs.scope == 'docs'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Documentation, installation and release consistency
+        if: steps.select.outputs.scope == 'docs'
+        run: node --test tests/js/install-docs.test.mjs
   checks:
     name: JS, pinned client, package and PHP contracts
+    needs: plan
+    if: needs.plan.outputs.scope != 'docs'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,18 +55,32 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          cache: npm
+          cache: ${{ needs.plan.outputs.scope != 'php' && 'npm' || '' }}
+          package-manager-cache: false
       - name: Locked dependencies, unit tests, audit and deterministic package
+        if: needs.plan.outputs.scope != 'php'
         run: python3 scripts/local.py --build
+      - name: PHP and browser interface contracts, documentation and packaging tests
+        if: needs.plan.outputs.scope == 'php'
+        run: |
+          node --test tests/js/contracts.test.mjs tests/js/install-docs.test.mjs
+          python3 -m unittest discover -s tests/python -v
       - name: PHP 8.5 syntax and controller contracts
+        if: needs.plan.outputs.scope != 'frontend'
         run: |
           docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m -v "$PWD:/src:ro" -w /src php:8.5-cli sh -ec '
             find appinfo lib templates tests/php -name "*.php" -print0 | xargs -0 -n1 php -l >/dev/null
             php tests/php/security.php
             php tests/php/dependencies.php
+            php tests/php/dependencies.php --incompatible-api
           '
+      - name: Dependency lifecycle against hash-pinned Nextcloud core components
+        if: needs.plan.outputs.scope != 'frontend'
+        run: python3 tests/integration/nextcloud_lifecycle.py --fetch-sources
   desktop:
     name: Production Vue bundle in Chromium (synthetic HTTPS API)
+    needs: plan
+    if: needs.plan.outputs.scope == 'full' || needs.plan.outputs.scope == 'frontend'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,7 +106,8 @@ jobs:
           .build/browser-venv/bin/python tests/browser/desktop.py --output .build/browser
   candidate:
     name: Verification artifact (not a GitHub Release)
-    needs: [checks, desktop]
+    needs: [plan, checks, desktop]
+    if: needs.plan.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
