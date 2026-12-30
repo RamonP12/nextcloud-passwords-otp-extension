@@ -10,13 +10,15 @@ def run_cases(browser, passed):
     for locale, preferences, language in [
         ('de-DE', None, 'de'),
         ('de-CH', None, 'de'),
+        ('en-US', None, 'de'),
+        ('de-CH', None, 'en'),
         ('en-US', None, 'en'),
         ('fr-FR', ['fr-FR'], 'en'),
         ('fr-FR', ['fr-FR', 'de-CH', 'en-US'], 'de'),
         ('fr-FR', ['de_CH', '', None], 'en'),
         ('de-CH', [], 'de'),
     ]:
-        shell_language = 'en' if language == 'de' else 'de'
+        shell_language = 'fr' if preferences == ['fr-FR'] else language
         f = Fixture(browser, locale=locale, preferences=preferences, expected_language=language,
                     shell_language=shell_language, records=[record(title=title)])
         try:

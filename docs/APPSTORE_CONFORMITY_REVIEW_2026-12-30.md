@@ -1,5 +1,7 @@
 # App Store conformity review — 2026-12-30
 
+See [subsequent implementation progress](APPSTORE_PROGRESS.md) for changes after this review snapshot.
+
 ## Status and scope
 
 Review of the complete 167-file source tree at [`e242d954086ff2c5134b231b254c09f7ae694a8d`](https://github.com/RamonP12/nextcloud-passwords-otp-extension/tree/e242d954086ff2c5134b231b254c09f7ae694a8d) (1.3.1-dev). Current published release remains 1.3.0 (unsigned GitHub distribution). The app is a general multi-user companion, designed for at least 500 users; the church reference installation is not its capacity limit. No implementation, publication, signing, production deployment, external contact, or new risk acceptance is authorized by this record.

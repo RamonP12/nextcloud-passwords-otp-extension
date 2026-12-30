@@ -31,8 +31,7 @@ or new database migration is required for the inactivity change.
 The preparation audit reported [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
 against minimatch 11.0.13 through WebDAV. Update the existing scoped override
 to 11.0.25, and its required transitive versions, brace-expansion 5.1.6 and
-@isaacs/nonrecursive-glob-match 1.1.14. The direct dependencies and license
-texts remain unchanged. The locked dependency audit after this update
+@isaacs/nonrecursive-glob-match 1.1.14. That audit update left direct dependencies unchanged. Subsequent AS01/AS06 work pins three existing transitive packages directly. The locked dependency audit after this update
 reported zero vulnerabilities on 2026-12-30. Repeat on the final release
 commit because advisories can change.
 
@@ -62,4 +61,4 @@ Report tested user and account counts rather than infer capacity from the pilot.
 
 ## App Store preparation (separate workstream)
 
-The [2026-12-30 Store conformity review](APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records AS01–AS09 and P01–P11, including the measured quadratic client-side presentation issue (#54). Public Store readiness and signing remain tracked under #14 with #51–#56. These items are outstanding planning gates, not implemented changes or automatic changes to the ordinary unsigned 1.3.1 scope. The S01–S04 decisions above remain unchanged. No developer contact or Store publication is authorized here.
+The [2026-12-30 Store conformity review](APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records AS01–AS09 and P01–P11, including the measured quadratic client-side presentation issue (#54). Public Store readiness and signing remain tracked under #14 with #51–#56. [Implementation notes](APPSTORE_PROGRESS.md) track the subsequent AS01–AS06 work, measured results and remaining gates. For live acceptance, check the two named settings reads, CSE and non-CSE creation and readback, shorter idle policies and both forced languages. The S01–S04 decisions above remain unchanged. No developer contact or Store publication is authorized here.

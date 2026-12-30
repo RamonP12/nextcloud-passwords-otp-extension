@@ -44,7 +44,17 @@ async function scenario({challenge=false,twoFactor=false,cse=false,create=false,
      :wrongNow?{status:'error',id:'ab6e13ba',message:'Passphrase invalid'}
      :rejectOpen?{message:'PRIVATE'}:{success:true,keys:cse?{CSEv1r1:exportedKeychain}:{}};
    if(!serverChallengeFailure&&!wrongNow&&!rejectOpen)apiAuthorized=true;
-  }else if(path==='1.0/settings/list')value={'user.encryption.cse':cse?1:0,'user.password.security.hash':hashLength};
+  }else if(path==='1.0/settings/get'){
+   assert.equal(options.method,'POST');
+   const keys=JSON.parse(options.body);
+   if(keys[0]==='user.session.lifetime'){
+    assert.deepEqual(keys,['user.session.lifetime','client.session.keepalive']);
+    value={'user.session.lifetime':120,'client.session.keepalive':0};
+   }else{
+    assert.deepEqual(keys,['user.encryption.cse','user.password.security.hash']);
+    value={'user.encryption.cse':cse?1:0,'user.password.security.hash':hashLength};
+   }
+  }
   else if(path==='1.0/password/list')value=records;
   else if(path==='1.0/password/create'){
    assert.equal(options.method,'POST');const data=JSON.parse(options.body);

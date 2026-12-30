@@ -4,7 +4,7 @@ import german from './de.json' with {type: 'json'};
 const catalogs = Object.freeze({en: english, de: german});
 const englishPluralRules = new Intl.PluralRules('en');
 
-/** Choose against the bundled catalogs, independently of the Nextcloud shell. */
+/** Choose against the bundled catalogs, using the configured Nextcloud language. */
 export function resolveLocale(languages, language) {
     const preferences = Array.isArray(languages) && languages.length ? languages : [language];
     for (const preference of preferences) {

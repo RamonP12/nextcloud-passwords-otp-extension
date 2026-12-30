@@ -254,7 +254,6 @@ export class TotpPresenter {
                     row.remainingMs = 0;
                     row.copyDisabled = true;
                     this.#codes.delete(id);
-                    this.#publish();
                     const candidate = await this.#session.totpFor(id, now);
                     if (this.#disposed || this.isHidden() || epoch !== this.#epoch || refreshId !== this.#refreshId
                             || this.#session?.state !== 'ready' || this.#session.disposed || !this.ensureAccounts()) return;
@@ -278,7 +277,6 @@ export class TotpPresenter {
                 row.code = current.code;
                 row.remainingMs = after.remainingMs;
                 row.copyDisabled = after.remainingMs < 2500;
-                this.#publish();
             } catch (_) {
                 // A rejected signing operation from an obsolete render/focus
                 // generation must not lock a newly authorized view.
@@ -287,6 +285,9 @@ export class TotpPresenter {
                 return;
             }
         }
+        // Slot transitions already clear the full view before authorization.
+        // Publish one complete snapshot after processing this generation.
+        if (this.#rows.size) this.#publish();
     }
 
     conceal() {

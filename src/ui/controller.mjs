@@ -16,7 +16,7 @@ const checkStages = new Set(['start', 'unlock', 'refresh', 'auto-refresh', 'open
  * this closure. Never put the session, client, keys or credential objects in a
  * reactive proxy/store: the domain classes use native private fields.
  */
-export function createOtpController({config, pageUrl, doc, fetcher,
+export function createOtpController({config, pageUrl, doc, getRequestToken, fetcher,
     createClient, sodiumReady, publish = () => {}, clear = () => {}, focus = () => {}, t = englishText,
     createSession = client => new OtpVaultSession(client, {now}),
     createPresenter = options => new TotpPresenter(options),
@@ -262,7 +262,7 @@ export function createOtpController({config, pageUrl, doc, fetcher,
                 }});
             await boundedRequest({}, () => sodiumReady(), {timeoutMs: 15000, signal: pageAbort.signal});
             await requireSession('start');
-            const validated = await bootstrap(config, pageUrl, doc, fetcher, pageAbort.signal);
+            const validated = await bootstrap(config, pageUrl, getRequestToken, fetcher, pageAbort.signal);
             try {
                 if (!active()) throw new SessionFault('disposed');
                 session = createSession(createClient(validated));

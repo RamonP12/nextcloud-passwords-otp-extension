@@ -1,4 +1,5 @@
 <script setup>
+import {getRequestToken} from '@nextcloud/auth';
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import NcContent from '@nextcloud/vue/components/NcContent';
 import NcAppContent from '@nextcloud/vue/components/NcAppContent';
@@ -36,7 +37,7 @@ function focus(name) {
 }
 // Intentionally plain closure; never proxy the session or use a global store.
 const controller = createOtpController({config: props.config, pageUrl: window.location.href,
-    doc: document, fetcher: (...args) => fetch(...args), createClient, sodiumReady,
+    doc: document, getRequestToken, fetcher: (...args) => fetch(...args), createClient, sodiumReady,
     publish: value => { state.value = value; }, clear, focus, t});
 // Register synchronously in setup. Waiting for mount() to return would leave a
 // failure in the initial render or mounted hooks unable to stop authentication.

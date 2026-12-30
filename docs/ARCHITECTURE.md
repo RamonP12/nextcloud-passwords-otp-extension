@@ -22,7 +22,7 @@ The interface has no operation for updating or deleting existing records and no 
 | `src/components/` | Vault authentication, OTP account list, and new-entry dialog using Nextcloud Vue controls |
 | `src/ui/controller.mjs` | Framework-independent startup, unlock, create, error and page-lifecycle orchestration |
 | `src/ui/dom-safety.mjs` | Small scoped, synchronous erasure boundary before Vue's queued rendering or a BFCache snapshot |
-| `src/l10n/` | Browser-language selection, English fallback and the bundled German and English catalogs |
+| `src/l10n/` | Nextcloud language selection, English fallback and the bundled German and English catalogs |
 | `src/ui/messages.mjs` | Finite public error vocabulary; arbitrary upstream exception text is not rendered |
 | `src/ap1/` | Existing bootstrap, transport, upstream client and domain-session implementation |
 | `src/ap2/` | OTP parsing, safe public metadata, search and list notice text |

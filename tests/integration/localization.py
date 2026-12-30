@@ -18,8 +18,7 @@ def assert_language(browser, base, *, locale, app_language, account_language, fo
     try:
         fixture.login(account, password)
         response = fixture.app()
-        assert b'Checking session' in response.body()
-        assert 'Sitzung wird geprüft' not in response.text()
+        assert ('Sitzung wird geprüft' if app_language == 'de' else 'Checking session') in response.text()
         page = fixture.page
         german = app_language == 'de'
         expect(page.locator('html')).to_have_attribute('lang', forced_language or account_language)
@@ -43,7 +42,7 @@ def assert_language(browser, base, *, locale, app_language, account_language, fo
         expect(dialog).to_have_count(0)
         expect(page.locator('#passwords-otp-ap12-open')).to_be_focused()
 
-        if locale == 'en-US' and not forced_language:
+        if locale == 'de-DE' and not forced_language:
             row = fixture.create(f'OTP-Language-Fixture-{time.time_ns()}')
             fixture.assert_code_and_copy(row)
             fixture.session_expiry()
@@ -71,7 +70,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'), args=['--no-sandbox'])
         for locale, app_language, account_language in cases:
-            assert_language(browser, base, locale=locale, app_language=app_language,
+            assert_language(browser, base, locale=locale, app_language=args.forced_language or account_language,
                             account_language=account_language, forced_language=args.forced_language)
         browser.close()
 

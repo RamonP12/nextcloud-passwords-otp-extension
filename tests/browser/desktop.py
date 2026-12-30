@@ -53,7 +53,7 @@ def record(identifier='seed', title='Fixture account', issuer='Fixture'):
 
 class Fixture:
     def __init__(self, browser, *, theme='light', width=1280, height=900, direction='ltr', auth=False, records=None, clock=TIME,
-                 locale='de-CH', expected_language='de', preferences=None, shell_language='de', idle_settings=None, virtual_time=False, capture=None):
+                 locale='de-CH', expected_language='de', preferences=None, shell_language=None, idle_settings=None, virtual_time=False, capture=None):
         self.context = browser.new_context(viewport={'width': width, 'height': height},
                                           color_scheme='dark' if theme == 'dark' else 'light', locale=locale)
         self.active = True
@@ -89,7 +89,7 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
         if preferences is not None:
             self.page.add_init_script('Object.defineProperty(navigator, "languages", {value: '
                                       + json.dumps(preferences) + '});')
-        self.html = shell(theme, direction, shell_language)
+        self.html = shell(theme, direction, shell_language or expected_language)
         self.page.route('**/*', self.route)
         self.page.goto(ORIGIN + PAGE)
         status = {
@@ -159,7 +159,7 @@ Object.defineProperty(navigator, 'clipboard', {{value: {{writeText(value) {{
                     value = {'success': True, 'keys': {}}
             elif path.endswith('/session/close'):
                 value = {'success': True}
-            elif path.endswith('/settings/list'):
+            elif path.endswith('/settings/get'):
                 value = {'user.encryption.cse': 0, **self.idle_settings}
             elif path.endswith('/password/list'):
                 value = self.records

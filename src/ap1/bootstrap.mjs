@@ -17,15 +17,15 @@ export function validateBootstrapUrl(value, pageUrl) {
         throw new SessionFault('invalid-bootstrap-url');
     }
 }
-export function csrfRequestToken(doc) {
-    const token = doc?.head?.getAttribute?.('data-requesttoken');
+export function csrfRequestToken(getRequestToken) {
+    const token = getRequestToken?.();
     if (typeof token !== 'string' || token.length < 8 || token.length > 8192) throw new SessionFault('csrf-unavailable');
     return token;
 }
-export async function loadBootstrap(initial, pageUrl, doc, requester, signal) {
+export async function loadBootstrap(initial, pageUrl, getRequestToken, requester, signal) {
     if (!initial || initial.status !== 'ready' || Object.hasOwn(initial, 'login') || Object.hasOwn(initial, 'token')
             || !/^[0-9a-f]{64}$/.test(initial.sessionFingerprint || '')) throw new SessionFault('invalid-config');
-    const url = validateBootstrapUrl(initial.bootstrapUrl, pageUrl), csrf = csrfRequestToken(doc);
+    const url = validateBootstrapUrl(initial.bootstrapUrl, pageUrl), csrf = csrfRequestToken(getRequestToken);
     const fingerprint = initial.sessionFingerprint;
     try {
         return await boundedRequest({}, async requestSignal => {

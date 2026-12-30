@@ -181,7 +181,7 @@ test('Original Passwords hash shape is retained without changing crypto protocol
 
 test('Invalid or missing CSE hash length refuses create without sending a password hash', async () => {
     for (const length of [undefined, null, true, -1, 41, 20.1, '20x']) {
-        const f = fixture({challenge: true, onRequest: ({path}) => path === '1.0/settings/list'
+        const f = fixture({challenge: true, onRequest: ({path}) => path === '1.0/settings/get'
             ? {'user.encryption.cse': 1, 'user.password.security.hash': length} : undefined});
         try {
             await f.ready();
@@ -293,14 +293,30 @@ test('Passwords lock policy always caps local inactivity at five minutes (S04)',
 });
 
 test('Session loads idle preferences before exposing records and does not publish other settings',async()=>{
- const f=fixture({records:[record()],onRequest:({path})=>path.endsWith('/settings/list')?{
+ const f=fixture({records:[record()],onRequest:({path})=>path.endsWith('/settings/get')?{
   'user.session.lifetime':300,'client.session.keepalive':2,'unrelated':'PRIVATE-FIXTURE'
  }:undefined});
  await f.ready();
- assert.ok(f.calls.findIndex(call=>call.path.endsWith('/settings/list'))
+ assert.ok(f.calls.findIndex(call=>call.path.endsWith('/settings/get'))
   < f.calls.findIndex(call=>call.path.endsWith('/password/list')));
  assert.deepEqual(f.session.snapshot().idlePolicy,{lifetimeMs:300000,requestsOnly:true});
  assert.doesNotMatch(JSON.stringify(f.session.snapshot()),/PRIVATE-FIXTURE/);
  f.session.dispose();
  assert.equal(f.session.snapshot().idlePolicy,null);
+});
+
+test('List projection excludes ordinary passwords and unused fields before decryption', async () => {
+ const {selectListFields}=await import('../../src/ap1/session.mjs');
+ const ordinary={id:'a',notes:'PRIVATE',url:'PRIVATE',hash:'PRIVATE',customFields:'[]',
+  get password(){throw Error('unnecessary password access');}};
+ const created={id:'b',revision:'r',password:'readback',notes:'PRIVATE'};
+ let data=[ordinary,created];
+ const response={getData:()=>data,setData:v=>{data=v;}};
+ const rows=selectListFields(response,'b');
+ assert.equal(data,null);
+ assert.equal(Object.hasOwn(rows[0],'password'),false);
+ assert.equal(rows[1].password,'readback');
+ assert.equal(rows[1].revision,'r');
+ assert.doesNotMatch(JSON.stringify(rows),/PRIVATE/);
+ assert.equal(ordinary.notes,'PRIVATE');
 });
