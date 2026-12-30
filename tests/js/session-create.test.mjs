@@ -274,13 +274,21 @@ test('Normal close is best effort but destroys local secret state synchronously'
  assert.ok(f.calls.some(c=>c.path==='1.0/session/close'));
 });
 
-test('Passwords lock policy uses valid server seconds and explicit keepalive modes', () => {
+test('Passwords lock policy always caps local inactivity at five minutes (S04)', () => {
  const settings=(lifetime,mode)=>({'user.session.lifetime':lifetime,'client.session.keepalive':mode});
- assert.deepEqual(readIdlePolicy(settings(300,1)),{lifetimeMs:300000,requestsOnly:false});
- assert.deepEqual(readIdlePolicy(settings(300,2)),{lifetimeMs:300000,requestsOnly:true});
- assert.equal(readIdlePolicy(settings(300,0)),null);
- for(const invalid of [undefined,0,29,-1,30.5,'60',Number.MAX_SAFE_INTEGER,{},null]){
-  assert.deepEqual(readIdlePolicy(settings(invalid,undefined)),{lifetimeMs:600000,requestsOnly:false});
+ for(const [seconds,expected] of [[30,30000],[120,120000],[299,299000],[300,300000],
+  [301,300000],[600,300000],[3600,300000],[Number.MAX_SAFE_INTEGER,300000]]){
+  for(const mode of [undefined,0,1,2]){
+   assert.deepEqual(readIdlePolicy(settings(seconds,mode)),{lifetimeMs:expected,requestsOnly:mode===2});
+  }
+ }
+ for(const invalid of [undefined,0,29,-1,30.5,'60',NaN,Infinity,Number.MAX_SAFE_INTEGER+1,{},null]){
+  for(const mode of [undefined,0,1,2]){
+   assert.deepEqual(readIdlePolicy(settings(invalid,mode)),{lifetimeMs:300000,requestsOnly:mode===2});
+  }
+ }
+ for(const absent of [undefined,null,{}]){
+  assert.deepEqual(readIdlePolicy(absent),{lifetimeMs:300000,requestsOnly:false});
  }
 });
 

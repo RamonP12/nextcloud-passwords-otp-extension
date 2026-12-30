@@ -268,6 +268,13 @@ needs the matching ZIP and `--sha256` when it runs outside a source checkout.
 
 ## Release coordination
 
+The [1.3.1 preparation checklist](RELEASE_1.3.1_PREPARATION.md) records the
+current security decisions, automated acceptance scope and outstanding live
+checks. For the inactivity change, test default and always-keepalive settings,
+valid shorter limits, request-only activity, ongoing automatic list refreshes
+and expiry during suspension using the existing browser and unit suites.
+
+
 The [1.3.0 release](RELEASE_1.3.0.md) uses `app-130`. The development build uses `app-131-dev`. After tagging a stable release, immediately advance `main` to the next development version and include the suffix in the asset basename. Update app metadata, package/lock versions, output names, build markers, tests and inventory together. The next stable version sorts after its development version in Nextcloud. [Nextcloud release process](https://docs.nextcloud.com/server/stable/developer_manual/app_publishing_maintenance/release_process.html) Run the final checks on the final source commit, then bind any candidate archive to that commit. Publishing a source branch or a verification ZIP does not publish a release.
 
 For manual AIO upgrades, follow the [upgrade checklist](INSTALLATION.md#manual-aio-upgrade).

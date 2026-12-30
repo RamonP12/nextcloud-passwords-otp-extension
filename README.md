@@ -7,7 +7,9 @@ An **independent, unofficial Nextcloud app** that displays time-based one-time p
 
 **Latest published release: 1.3.0.** This version adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
 
-Development on `main` uses **1.3.1-dev**. See the [changelog](CHANGELOG.md) for earlier versions.
+Development on `main` uses **1.3.1-dev**. The [next-release preparation](docs/RELEASE_1.3.1_PREPARATION.md) covers the five-minute local inactivity limit and verification gates. See the [changelog](CHANGELOG.md) for earlier versions.
+
+The app is designed for general multi-user Nextcloud deployments, with a design target of at least 500 users. The current production reference is a small pilot installation. Capacity at that scale has not yet been established by load tests.
 
 Use the version-matched **tar.gz**, checksum and build manifest from [GitHub Releases](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
 
@@ -27,7 +29,7 @@ The migration includes a Vite build, local regression tests against the compiled
 - Create **new** Passwords entries with an Android-compatible TOTP custom field; manage sharing and later edits in the original Passwords app.
 - Complete compatible Passwords CSE master-passphrase and secondary-factor challenges.
 - Recheck the Nextcloud login before new code windows, on focus and when returning to the page; reject expired or near-expiry clipboard copies.
-- Lock the vault locally after inactivity according to Passwords settings.
+- Lock the vault locally after inactivity according to Passwords settings. In the unreleased 1.3.1 development build, a five-minute maximum applies even when Passwords permits always keep alive.
 - Use Nextcloud component styling, keyboard-accessible controls, distinct status messages and responsive layouts.
 
 The [localized interface](docs/LOCALIZATION.md) selects German or English from the browser's preferences and uses English when no supported preference matches. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.

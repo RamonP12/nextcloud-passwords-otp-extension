@@ -101,13 +101,20 @@ The importer supports the [Key URI format](https://github.com/google/google-auth
 
 ## Session and keyboard behavior
 
-OTP reads the Passwords inactivity duration and
-keepalive mode from the API when the vault opens. The default duration is
-**600 seconds**. Reload OTP to apply a setting changed in Passwords.
+OTP reads the Passwords inactivity duration and keepalive mode from the API
+when the vault opens. Reload OTP to apply a setting changed in Passwords.
 
-| Passwords mode | OTP behavior |
+**Published 1.3.0:** the default duration is 600 seconds and always keep alive
+disables the local timer.
+
+**Unreleased 1.3.1-dev:** the local inactivity limit is always at most five
+minutes (300 seconds). A valid shorter Passwords duration still applies. This
+allows time to unlock, copy a code and continue to the service. Reopen the
+vault after remaining inactive for the configured interval.
+
+| Passwords mode | 1.3.1-dev OTP behavior |
 | --- | --- |
-| Explicit always keep alive (0) | The local inactivity timer is disabled. |
+| Explicit always keep alive (0) | Local timer remains active. Trusted keyboard, pointer and form input in OTP extend the deadline. |
 | Keep alive on activity (1) or no explicit mode | Trusted keyboard, pointer and form input in OTP extend the deadline. |
 | Keep alive only on requests (2) | Only user actions that require a Passwords request, such as opening or saving the new-entry form, extend the deadline. |
 

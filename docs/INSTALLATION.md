@@ -29,6 +29,10 @@ Confirm that the manifest identifies `passwords_otp` version `1.3.0` at
 Review [compatibility and upgrade requirements](RELEASE_1.3.0.md#compatibility-and-upgrade)
 and [verification scope](RELEASE_1.3.0.md#verification-scope) before proceeding.
 
+The [1.3.1 development build](RELEASE_1.3.1_PREPARATION.md) is being prepared
+separately. Continue to use the published release while the next-version
+verification and publication steps are outstanding.
+
 ## Manual AIO upgrade
 
 Use the compiled TAR.GZ for an existing installation. The [1.3.0 production record](VALIDATION_1.3.0.md) describes one accepted upgrade. For later releases,

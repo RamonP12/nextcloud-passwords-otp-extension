@@ -178,6 +178,32 @@ remaining before sampling and clicking. This addresses harness action timing;
 the OTP, native progress and clipboard assertions remain intact, and neither the
 product's expiry protection nor the real clock is changed.
 
+## Additional live acceptance for 1.3.1 (S04)
+
+Use a disposable real Nextcloud/Passwords installation with the target compiled
+build. Perform this focused check with the real clock and existing authentication
+flow. It supplements the automated virtual-time browser tests and is not run
+by the standard live runner.
+
+1. For a dedicated fixture user, set the Passwords lifetime above five minutes
+   and select always keep alive. Open the OTP vault, complete any challenge
+   and confirm that the account list is available. Start timing at unlock.
+2. Leave the OTP tab visible without user interaction. Observe request paths
+   only: regular account-list refreshes continue. Do not capture credentials,
+   headers, request bodies or OTP values. At five minutes, verify that the
+   vault locks and protected controls disappear despite those refreshes.
+3. Verify that the Nextcloud account remains logged in. Reload and unlock
+   the vault through the original authentication flow. Confirm code copying
+   still works. Repeat using a shorter valid Passwords lifetime (e.g. 60
+   seconds) and verify that the shorter time is respected.
+4. Repeat with a suspended or hidden tab and return after the deadline.
+   The vault must already be locked or lock before enabling code reveal,
+   copying or creation. Record the elapsed time and result without secrets.
+5. Restore the fixture user's settings, then destroy the disposable fixture.
+
+The pass criteria concern the local lock. If upstream session closure cannot be
+confirmed, record it separately. No guaranteed remote token revocation is claimed.
+
 ## Fixture used for the migration assessment
 
 The migration was exercised with the actual Nextcloud **35.0.2.2** code (release

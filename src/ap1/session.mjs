@@ -62,13 +62,15 @@ async function isWrongMasterReply(error) {
         return body?.status === 'error' && body?.id === 'ab6e13ba';
     } catch (_) { return false; }
 }
-/** Passwords config uses seconds. An absent client override uses the OTP safety default. */
+const MAX_IDLE_SECONDS = 300;
+/** Always enforce the OTP bound, even when Passwords permits always keep alive.
+ * A valid shorter Passwords duration and request-only activity still apply.
+ */
 export function readIdlePolicy(settings) {
     const seconds = settings?.['user.session.lifetime'];
-    const lifetimeMs = Number.isSafeInteger(seconds) && seconds >= 30 && Number.isSafeInteger(seconds * 1000)
-        ? seconds * 1000 : 600000;
-    const keepalive = settings?.['client.session.keepalive'];
-    return keepalive === 0 ? null : {lifetimeMs, requestsOnly: keepalive === 2};
+    const lifetimeSeconds = Number.isSafeInteger(seconds) && seconds >= 30
+        ? Math.min(seconds, MAX_IDLE_SECONDS) : MAX_IDLE_SECONDS;
+    return {lifetimeMs: lifetimeSeconds * 1000, requestsOnly: settings?.['client.session.keepalive'] === 2};
 }
 function providerModel(provider) {
     const type = provider.getType();

@@ -5,7 +5,7 @@ import {createOtpController} from '../../src/ui/controller.mjs';
 import {clearSensitiveDom} from '../../src/ui/dom-safety.mjs';
 import {createErrorMessage, messageFor, safeCreateErrorCode} from '../../src/ui/messages.mjs';
 import {makeSessionCheck, SessionCheckFailure} from '../../src/ap9/session-check.mjs';
-import {SessionFault} from '../../src/ap1/session.mjs';
+import {readIdlePolicy, SessionFault} from '../../src/ap1/session.mjs';
 import {deferred, settle} from './helpers.mjs';
 
 const german = createTranslator('de');
@@ -728,6 +728,60 @@ test('An automatic refresh is single-flight, clears codes and preserves the idle
     assert.equal(ensureAccounts(), false);
     assert.equal(f.state().status, german('inactive'));
     assert.equal(f.count('close'), 1);
+});
+
+test('S04: always-keepalive cannot prevent the five-minute lock despite automatic refreshes', async t => {
+    let now = 1000;
+    const idlePolicy = readIdlePolicy({'user.session.lifetime': 3600, 'client.session.keepalive': 0});
+    const f = fixture({now: () => now, initialFields: {idlePolicy},
+        close: () => Promise.reject(new Error('synthetic connection failure'))});
+    t.after(() => f.controller.pageHide());
+    await f.ready();
+    const {ensureAccounts, verifySession} = f.presenterOptions();
+    for (let minute = 1; minute <= 4; minute++) {
+        now = 1000 + minute * 60000;
+        assert.equal(ensureAccounts(), false);
+        await settle();
+        assert.equal(f.count('refresh'), minute);
+        assert.equal(f.state().mode, 'ready');
+        assert.equal(await verifySession(), true);
+        f.controller.focusLost();
+        f.controller.focusChanged();
+    }
+    now = 1000 + 299999;
+    assert.equal(await verifySession(), true);
+    assert.equal(f.state().mode, 'ready');
+    now++;
+    f.controller.copy('synthetic');
+    assert.equal(f.state().status, german('inactive'));
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.count('refresh'), 4);
+    assert.equal(f.count('close'), 1);
+    assert.equal(f.calls.some(call => Array.isArray(call) && call[0] === 'copy'), false);
+    assert.equal(await verifySession(), false);
+});
+
+test('S04: a suspended vault cannot reopen after the five-minute bound', async t => {
+    let now = 0;
+    const idlePolicy = readIdlePolicy({'user.session.lifetime': 3600, 'client.session.keepalive': 0});
+    const f = fixture({now: () => now, initialFields: {idlePolicy}});
+    t.after(() => f.controller.pageHide());
+    await f.ready();
+    f.doc.hidden = true;
+    f.controller.visibilityChanged();
+    f.controller.freeze();
+    now = 300000;
+    f.doc.hidden = false;
+    f.controller.resume();
+    f.controller.focusChanged();
+    f.controller.toggleCode('synthetic');
+    await f.controller.openCreate();
+    assert.equal(f.state().mode, 'locked');
+    assert.equal(f.state().status, german('inactive'));
+    assert.equal(f.count('close'), 1);
+    assert.equal(f.count('refresh'), 0);
+    assert.equal(f.count('probe'), 0);
+    assert.equal(f.calls.some(call => Array.isArray(call) && call[0] === 'toggle'), false);
 });
 
 test('Hidden vaults do not poll and a short tab switch does not reload the list', async () => {
