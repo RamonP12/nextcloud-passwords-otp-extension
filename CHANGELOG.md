@@ -2,6 +2,13 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
+## [Unreleased] – 1.3.1-dev
+
+- [S04 / #48](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/48): enforce a local inactivity limit of at most five minutes, including when Passwords allows always keep alive. Honour shorter valid Passwords limits and request-only activity. Automatic list refreshes and session checks never extend the local deadline. Preserve immediate secret clearing, uncertain-write handling and best-effort remote session close.
+- Record the S02 shared-vault and S03 short-key compatibility decisions. Defer the S01 token-scope investigation until Nextcloud 36 is stable. The optional short-key warning for existing records remains in #46.
+- Update the existing WebDAV-scoped minimatch override to 11.0.25 for [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr). Update its two transitive dependencies and the reviewed runtime inventory. Direct dependencies and original license texts remain unchanged.
+- [Preparation and verification scope](docs/RELEASE_1.3.1_PREPARATION.md). The published 1.3.0 release remains unchanged.
+
 ## [1.3.0] – QR and link import, single-tab access and session checks (2026-12-21)
 
 [Release notes and verification scope](docs/RELEASE_1.3.0.md)

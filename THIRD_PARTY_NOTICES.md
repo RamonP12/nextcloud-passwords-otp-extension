@@ -12,7 +12,7 @@ This project's own source is **AGPL-3.0-or-later**. Third-party components retai
 | @nextcloud/auth, axios, browser-storage, capabilities, event-bus, initial-state, l10n, logger, router | See inventory | GPL-3.0-or-later | Transitive Nextcloud component dependencies |
 | @mdi/js | 7.4.47 | Apache-2.0 (icons; see original Pictogrammers notice) | Already embedded in Nextcloud Vue's distributed `mdi.mjs` chunk |
 | dompurify | 3.5.1 | MPL-2.0 OR Apache-2.0 | HTML sanitization in Nextcloud components |
-| minimatch | 11.0.13 | BlueOak-1.0.0 | Scoped override for webdav 5.12.0, excluded from the compiled browser code |
+| minimatch | 11.0.25 | BlueOak-1.0.0 | Scoped override for webdav 5.12.0, excluded from the compiled browser code |
 | rolldown | 1.4.0 | MIT | Vite 8-generated JavaScript runtime helper, including third-party notices |
 | @vitejs/plugin-vue | 6.1.1 | MIT | Official Vue build plugin; not shipped as application code |
 | vite | 8.4.2 | MIT | Build tool; not shipped as application code |

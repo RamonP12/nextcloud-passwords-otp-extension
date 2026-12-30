@@ -12,6 +12,17 @@ Passwords **2026.11.20**. The maintainer used the compiled TAR.GZ and
 preserved all-user access. Restricted groups, the ZIP first-install tool
 and a production rollback require separate verification.
 
+## Unreleased development version 1.3.1-dev
+
+The five-minute local inactivity cap uses existing Passwords settings and the
+existing lock flow. No new API, runtime dependency, database field or mobile
+format is introduced. This does not expand the supported Nextcloud or Passwords
+version range. See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
+
+The design target is at least 500 users. Capacity at that scale remains to be
+verified under representative account counts and concurrency. The published AIO
+acceptance records reflect individual installations.
+
 ## Previous published version 1.2.0
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.

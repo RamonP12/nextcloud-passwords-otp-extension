@@ -593,6 +593,27 @@ def main():
         finally:
             f.close()
         passed('vault-idle-timer-trusted-activity-clears-dialog-and-codes')
+        for idle_settings, mode in [({}, 'default'),
+                                    ({'user.session.lifetime': 3600, 'client.session.keepalive': 0}, 'always-keepalive')]:
+            f = Fixture(browser, idle_settings=idle_settings)
+            try:
+                page = f.page
+                for minute in range(1, 5):
+                    title = f'Idle fixture {minute}'
+                    f.records[0]['label'] = title
+                    page.evaluate('window.__otpTestTime += 60000')
+                    expect(page.locator('#passwords-otp-ap2-list li').first).to_contain_text(title)
+                # Cross the exact deadline without any user activity. The
+                # four automatic refreshes must not have renewed it.
+                with page.expect_request(lambda request: request.url.endswith('/session/close')):
+                    page.evaluate('window.__otpTestTime += 60000')
+                expect(page.locator('#passwords-otp-ap1-status')).to_contain_text('wegen Inaktivität gesperrt')
+                expect(page.locator('#passwords-otp-ap2-section')).to_have_count(0)
+                assert len([1 for path, method in f.calls if path.endswith('/password/list') and method == 'GET']) == 5
+                assert not any(path.endswith('/session/keepalive') for path, _ in f.calls)
+            finally:
+                f.close()
+            passed(f'five-minute-idle-cap-{mode}-despite-automatic-list-refreshes')
         from import_and_diagnostics import run_cases as run_import_cases
         run_import_cases(browser, passed)
         from qr_import import run_cases as run_qr_cases

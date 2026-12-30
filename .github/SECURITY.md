@@ -26,6 +26,8 @@ Include the affected version and source commit, impact and reproduction steps us
 
 The app relies on the original Nextcloud Passwords WebUI bearer token. That token has more privileges than the OTP viewer's UI; browser-side request allowlists cannot create a server-enforced least-privilege credential. This architectural limitation remains openly tracked in [issue #1](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1).
 
+The [1.3.1 development build](../docs/RELEASE_1.3.1_PREPARATION.md) caps local OTP inactivity at five minutes and retains any shorter valid Passwords limit. It is not a published release. The upstream token and session lifetime limitations remain. See [S04](../docs/SECURITY_REVIEW.md#s04--server-side-session-closure-and-inactivity).
+
 For [1.3.0](../docs/SECURITY_REVIEW.md), account for the following limits.
 
 - HTTPS and Web Locks allow one active OTP tab per installation within a browser storage partition. Other profiles and devices can work independently. Locking the vault keeps the tab reserved and leaves the Nextcloud login active.
