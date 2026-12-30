@@ -20,10 +20,6 @@ export class LockedApiRequest extends ApiRequest {
             this._data = null;
         }
     }
-    _getRequestOptions() {
-        return {...super._getRequestOptions(), credentials: 'omit', redirect: 'error',
-            cache: 'no-store', referrerPolicy: 'no-referrer', signal: this.#signal};
-    }
     async _executeRequest(url, options) {
         const target = validateApiTarget(url, this._api.getServer().getApiUrl(), window.location.href);
         assertOtpApiOperation(target.route, options?.method || 'GET', this._api);

@@ -265,7 +265,11 @@ def headers_and_boundaries(fixture, response):
     csp = headers.get('content-security-policy', '')
     assert "'wasm-unsafe-eval'" in csp and "'unsafe-eval'" not in csp
     assert page.locator('#passwords-otp-app').get_attribute('data-js-build') == 'PASSWORDS_OTP_JS_131_DEV_VERIFIED'
-    assert page.locator('#initial-state-passwords_otp-ap1').count() == 0
+    # The public initial-state library may retain the non-secret state input.
+    state = page.locator('#initial-state-passwords_otp-ap1')
+    if state.count():
+        assert set(json.loads(base64.b64decode(state.input_value()))) == {
+            'status', 'bootstrapUrl', 'sessionStatusUrl', 'sessionFingerprint'}
     module = page.locator('script[src*="/passwords_otp/js/app-131-dev.mjs"]')
     assert module.get_attribute('type') == 'module'
     asset = page.request.get(urljoin(fixture.base + '/', module.get_attribute('src')))

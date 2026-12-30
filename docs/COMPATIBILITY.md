@@ -15,8 +15,9 @@ and a production rollback require separate verification.
 ## Unreleased development version 1.3.1-dev
 
 The five-minute local inactivity cap uses existing Passwords settings and the
-existing lock flow. No new API, runtime dependency, database field or mobile
-format is introduced. This does not expand the supported Nextcloud or Passwords
+existing lock flow. The Store preparation changes use the upstream settings/get
+operation and promote existing locked Nextcloud libraries to direct dependencies.
+The app follows the effective Nextcloud language. Database and mobile formats remain unchanged. This does not expand the supported Nextcloud or Passwords
 version range. See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
 
 The design target is at least 500 users. Capacity at that scale remains to be

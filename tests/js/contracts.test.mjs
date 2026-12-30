@@ -81,7 +81,11 @@ test('German copy is retained and app subtree languages are explicit', () => {
     assert.equal(german['add-entry'], 'Neues OTP Passwort hinzufügen');
     assert.match(german.description, /eigenen.*geteilten OTP-Passwörtern/);
     assert.match(german['add-entry-help'], /neuer OTP Eintrag/);
-    assert.match(read('templates/main.php'), /lang="en"/);
+    assert.match(read('templates/main.php'), /getLanguageCode/);
+    assert.match(read('src/main.js'), /loadState\('passwords_otp', 'ap1'/);
+    assert.match(read('src/main.js'), /getLanguage\(\)/);
+    assert.match(app, /import .*getRequestToken.*@nextcloud\/auth/);
+    assert.doesNotMatch(ownCode(), /initial-state-passwords_otp|data-requesttoken|navigator\.languages?/);
     assert.match(app, /:lang="locale"/);
     assert.match(read('src/components/OtpCreateDialog.vue'), /:lang="locale"/);
     assert.match(read('src/main.js'), /root.lang = locale/);

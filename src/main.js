@@ -1,3 +1,5 @@
+import {loadState} from '@nextcloud/initial-state';
+import {getLanguage} from '@nextcloud/l10n';
 import {createApp} from 'vue';
 import App from './App.vue';
 import {clearSensitiveDom} from './ui/dom-safety.mjs';
@@ -6,14 +8,9 @@ import {createTranslator, resolveLocale} from './l10n/translator.mjs';
 import './styles.css';
 
 const root = document.getElementById('passwords-otp-app');
-const stateElement = document.getElementById('initial-state-passwords_otp-ap1');
-let config = {status: 'unavailable'};
-try {
-    if (stateElement) config = JSON.parse(atob(stateElement.value));
-} catch (_) { /* No credentials or exception details enter the UI/logs. */ }
-finally { stateElement?.remove(); }
+const config = loadState('passwords_otp', 'ap1', null) ?? {status: 'unavailable'};
 if (root) {
-    const locale = resolveLocale(navigator.languages, navigator.language);
+    const locale = resolveLocale([], getLanguage()?.replaceAll('_', '-'));
     const t = createTranslator(locale);
     root.lang = locale;
     // Nextcloud's fixed #content creates a stacking context below its global

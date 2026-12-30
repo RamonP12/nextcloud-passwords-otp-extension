@@ -53,7 +53,7 @@ class HeldRequestFixture(Fixture):
                 item = {**route.request.post_data_json, 'id': f'created-{self.created}', 'revision': 'r1'}
                 self.records.append(item)
                 response = (201, {'id': item['id'], 'revision': 'r1'})
-            elif self.endpoint == 'settings/list':
+            elif self.endpoint == 'settings/get':
                 response = (200, {'user.encryption.cse': 0})
             else:
                 raise AssertionError('Unsupported held fixture endpoint')
@@ -383,7 +383,7 @@ def run_cases(browser):
         ('manual-lock-while-create-ack-pending', lambda: lock_during_create(browser, True)),
         ('initial-component-error-stops-before-bootstrap', lambda: initial_render_failure(browser)),
         ('busy-dialog-escape-tab-and-duplicate-submit', lambda: busy_dialog(browser)),
-        ('pagehide-before-create-post-late-settings', lambda: pagehide_during_request(browser, 'settings/list')),
+        ('pagehide-before-create-post-late-settings', lambda: pagehide_during_request(browser, 'settings/get')),
         ('pagehide-after-create-post-late-ack-bfcache', lambda: pagehide_during_request(browser, 'password/create')),
         ('same-tick-identical-code-directive-repair', lambda: identical_code_repair(browser)),
         ('same-tick-secret-input-model-and-dom-erasure', lambda: same_tick_input_erasure(browser)),

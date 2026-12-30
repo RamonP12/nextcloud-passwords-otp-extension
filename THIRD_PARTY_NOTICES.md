@@ -9,7 +9,7 @@ This project's own source is **AGPL-3.0-or-later**. Third-party components retai
 | [qr](https://github.com/paulmillr/qr) | 0.7.2 | MIT OR Apache-2.0 | Local QR decoding from image pixels via `qr/decode.js`, with both original license files |
 | passwords-client | 1.0.0-beta.6167 | ISC | Existing Passwords client and encryption integration |
 | libsodium-wrappers-sumo / libsodium-sumo | 0.8.4 | ISC | Existing upstream encryption dependency |
-| @nextcloud/auth, axios, browser-storage, capabilities, event-bus, initial-state, l10n, logger, router | See inventory | GPL-3.0-or-later | Transitive Nextcloud component dependencies |
+| @nextcloud/auth, axios, browser-storage, capabilities, event-bus, initial-state, l10n, logger, router | See inventory | GPL-3.0-or-later | Nextcloud libraries (auth, initial-state and l10n directly pinned in development) |
 | @mdi/js | 7.4.47 | Apache-2.0 (icons; see original Pictogrammers notice) | Already embedded in Nextcloud Vue's distributed `mdi.mjs` chunk |
 | dompurify | 3.5.1 | MPL-2.0 OR Apache-2.0 | HTML sanitization in Nextcloud components |
 | minimatch | 11.0.25 | BlueOak-1.0.0 | Scoped override for webdav 5.12.0, excluded from the compiled browser code |
@@ -50,3 +50,20 @@ For `@tokenizer/token`, `agent-base`, `data-uri-to-buffer` and `https-proxy-agen
 The generated application consists of one bundled ES module and one CSS asset, plus the fixed PHP/template/icon/metadata/notice files. It loads no third-party JavaScript or styles from a CDN, and Node.js/npm are not required on the Nextcloud server. Build tools, `node_modules`, sourcemaps, development fixtures and the notice-source staging directories are not shipped in either runtime archive. The 1.1.2 dependency and packaging work does not update the npm dependency versions.
 
 Nextcloud and Nextcloud Passwords remain external server dependencies. Their names describe compatibility and do not imply endorsement. Review the inventory, original notices and upstream embedded code when updating dependencies; automated graph and hash checks do not establish the authorship of every transitive source file.
+
+## Source access for the development bundle
+
+Use the source commit recorded in BUILD.json at https://github.com/RamonP12/nextcloud-passwords-otp-extension with its package-lock.json and build scripts. The following GPL/AGPL dependencies contributed modules to the reviewed 1.3.1-dev build. Source links use the npm registry gitHead for the version whose dist.integrity matched the locked package. Recheck availability and completeness when distributing the final artifact.
+
+- [@nextcloud/auth 2.6.0](https://github.com/nextcloud-libraries/nextcloud-auth/tree/717ddcce47fb04bbdb0f97a613ee6e0770a36c0d)
+- [@nextcloud/axios 2.6.0](https://github.com/nextcloud-libraries/nextcloud-axios/tree/06dfd2b1c7ed4d2d30fd313b9af8fe8c8bf5be76)
+- [@nextcloud/browser-storage 0.5.0](https://github.com/nextcloud-libraries/nextcloud-browser-storage/tree/71e01103cca5ee488e137a6cd3f91c33c1dcbbb0)
+- [@nextcloud/capabilities 1.2.1](https://github.com/nextcloud-libraries/nextcloud-capabilities/tree/e0c129322cd00450bde9fc79f8a8bd0b776d6c03)
+- [@nextcloud/event-bus 3.3.3](https://github.com/nextcloud/nextcloud-event-bus/tree/4dfdb6fd5a84a33a071ff1220cb4a35a581602f2)
+- [@nextcloud/initial-state 3.0.0](https://github.com/nextcloud-libraries/nextcloud-initial-state/tree/e2be97d23e826b5b1293df3ccaec1d56825a49a8)
+- [@nextcloud/l10n 3.4.1](https://github.com/nextcloud-libraries/nextcloud-l10n/tree/6336e99692d7ff7cd449fc0229039c8148cc3748)
+- [@nextcloud/logger 3.0.3](https://github.com/nextcloud-libraries/nextcloud-logger/tree/193721b95de54ee49713d92e3eee1bca480d9ad4)
+- [@nextcloud/router 3.2.0](https://github.com/nextcloud-libraries/nextcloud-router/tree/b4de7f8968fd462c820859ec625315666eb44cf3)
+- [@nextcloud/vue 9.15.0](https://github.com/nextcloud-libraries/nextcloud-vue/tree/09553f5f4297b336e63f6f50b5b0219471444da9)
+
+The [passwords-client source revision](https://git.mdns.eu/nextcloud/passwords-client/-/tree/a5c428e110dd0bc678947a503efd53297e79571e) for 1.0.0-beta.6167 was compared with the installed npm package. Their src/ trees matched byte for byte. The source archive also lacks a separate ISC notice. The attribution exception above remains open pending upstream confirmation.

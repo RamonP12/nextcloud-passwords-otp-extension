@@ -35,7 +35,10 @@ def run_cases(browser, passed):
     f = Fixture(browser)
     try:
         second, calls = extra_tab(f)
-        third, other = extra_tab(f, 'Object.defineProperty(navigator, "languages", {value: ["en"]})')
+        original = f.html
+        f.html = original.replace('<html lang="de"', '<html lang="en"')
+        third, other = extra_tab(f)
+        f.html = original
         blocked(second, calls)
         blocked(third, other, english=True)
         second.set_viewport_size({'width': 320, 'height': 640})

@@ -77,6 +77,24 @@ function providerModel(provider) {
     return {id: provider.getId(), type, label: String(provider.getLabel() || provider.getId()).slice(0, 100),
         requiresRequest: !!provider.requiresRequest(), supported: type === 'user-token' && !provider.requiresRequest()};
 }
+export function selectListFields(response, createdId) {
+    const data = response.getData();
+    response.setData?.(null);
+    if (!Array.isArray(data)) throw new SessionFault('invalid-list');
+    // Drop the full response before asynchronous decryption. Never modify
+    // upstream records. Only the explicit creation readback needs a password.
+    return data.map(record => {
+        if (!record || typeof record !== 'object' || Array.isArray(record)) throw new SessionFault('invalid-list');
+        const {id, customFields, cseType, cseKey, label, username} = record;
+        const selected = {id, customFields, cseType, cseKey, label, username};
+        if (createdId && id === createdId) {
+            selected.revision = record.revision;
+            selected.password = record.password;
+        }
+        return selected;
+    });
+}
+
 export class OtpVaultSession {
     #totpKeys = new Map();
     #knownIds = new Set();
@@ -173,7 +191,8 @@ export class OtpVaultSession {
         } finally { if (token) token.setToken(''); }
     }
     async loadAuthorizedVault() {
-        const settings = await this.client.getRequest().setPath('1.0/settings/list').send();
+        const settings = await this.client.getRequest().setPath('1.0/settings/get')
+            .setMethod('POST').setData(['user.session.lifetime', 'client.session.keepalive']).send();
         this._checkActive();
         this.#idlePolicy = readIdlePolicy(settings.getData());
         return this.#readAccounts();
@@ -195,8 +214,7 @@ export class OtpVaultSession {
             const requestedAt = this.now();
             const response = await this.client.getRequest().setPath('1.0/password/list').send();
             this._checkActive();
-            const records = response.getData();
-            if (!Array.isArray(records)) throw new SessionFault('invalid-list');
+            const records = selectListFields(response, expectedCreation?.id);
             let cseChecked = 0, invalidOtpCount = 0, unsupportedOtpCount = 0, verified = 0, encryption = null, encryptionReady = false;
             const accounts = [], seenIds = new Set();
             for (const record of records) {
@@ -318,7 +336,8 @@ export class OtpVaultSession {
         try {
             if (await verifySession() !== true) { this.dispose(); throw new SessionFault('auth-required'); }
             this._checkActive();
-            const settings = await this.client.getRequest().setPath('1.0/settings/list').send();
+            const settings = await this.client.getRequest().setPath('1.0/settings/get')
+                .setMethod('POST').setData(['user.encryption.cse', 'user.password.security.hash']).send();
             this._checkActive();
             const preferences = settings.getData();
             const mode = readEncryptionPreference(preferences);

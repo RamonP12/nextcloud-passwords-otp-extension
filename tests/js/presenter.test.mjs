@@ -622,7 +622,8 @@ test('A boundary crossed while signing a later account clears every earlier code
             ? {code: '111111', ...timeSlot(time, 30)} : sign.promise});
     t.after(() => f.p.dispose());
     await settle();
-    assert.equal(f.view().rows[0].code, '••••••');
+    // The partial batch must remain invisible while the second signature is pending.
+    assert.equal(f.view().rows[0].code, null);
     assert.equal(f.view().rows[1].code, null);
     f.setClock(30001);
     sign.resolve({code: '222222', ...timeSlot(29999, 30)});
@@ -767,4 +768,26 @@ test('Rapid focus changes leave only the last proof able to release codes', asyn
     assert.equal(f.calculations(), 1);
     assert.equal(f.code(), '••••••');
     assert.equal(f.checks(), 2);
+});
+
+for (const n of [50, 250, 500, 1000]) test('One snapshot per steady tick for ' + n + ' accounts', async t => {
+    let now = 1000, allocations = 0, publications = 0;
+    const p = new TotpPresenter({now: () => now, verifySession: async () => true,
+        publish: view => { allocations += view.rows.length; publications++; }});
+    t.after(() => p.dispose());
+    p.setSession({state: 'ready', disposed: false,
+        totpFor: async (_, at) => ({code: '123456', ...timeSlot(at, 30)})});
+    p.render(ready(Array.from({length: n}, (_, i) => account(String(i)))));
+    await settle();
+    assert.equal(allocations, 3 * n);
+    allocations = publications = 0;
+    now += 1000;
+    await p.refresh();
+    assert.equal(publications, 1);
+    assert.equal(allocations, n);
+    allocations = 0;
+    now = 31000;
+    await p.refresh();
+    await settle();
+    assert.equal(allocations, 2 * n);
 });

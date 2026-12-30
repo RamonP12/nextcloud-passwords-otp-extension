@@ -4,7 +4,9 @@ The app appears as **Passwords OTP Generator** in Nextcloud navigation and on th
 
 ## Interface language
 
-Since 1.1.4, the app uses the first supported language in your browser preferences. For example, German (Switzerland) selects German, and French with no other supported preference selects English. Put your preferred supported language first in the browser, then reload the page or reopen the app. The Nextcloud menu can use a different language set by your account or administrator.
+In 1.3.1-dev the app follows your Nextcloud language, including any language enforced by your administrator. German regional variants use German. All other languages use English. Reload after changing your language.
+
+In releases 1.1.4 through 1.3.0, the app uses the first supported language in your browser preferences. For example, German (Switzerland) selects German, and French with no other supported preference selects English. Put your preferred supported language first in the browser, then reload the page or reopen the app. The Nextcloud menu can use a different language set by your account or administrator.
 
 The steps below show the published German labels. In English, use **Search TOTP accounts**, **Copy code**, **Add a new OTP entry**, **Save OTP** and **Cancel**. See [localization](LOCALIZATION.md) for details.
 

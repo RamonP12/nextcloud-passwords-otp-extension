@@ -253,8 +253,7 @@ python3 tests/integration/localization.py
 ```
 
 With `force_language` set to `de` on the disposable server, run the command below
-to verify that the shell changes to German and the English browser still
-selects the English app. The runner also accepts `--forced-language en` to check
+to verify that the shell and app both use German despite an English browser. The runner also accepts `--forced-language en` to check
 the inverse. Apply and revert the settings on the fixture.
 
 ```sh

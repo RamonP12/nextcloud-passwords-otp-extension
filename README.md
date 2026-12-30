@@ -32,7 +32,7 @@ The migration includes a Vite build, local regression tests against the compiled
 - Lock the vault locally after inactivity according to Passwords settings. In the unreleased 1.3.1 development build, a five-minute maximum applies even when Passwords permits always keep alive.
 - Use Nextcloud component styling, keyboard-accessible controls, distinct status messages and responsive layouts.
 
-The [localized interface](docs/LOCALIZATION.md) selects German or English from the browser's preferences and uses English when no supported preference matches. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
+The [localized interface](docs/LOCALIZATION.md) follows Nextcloud in 1.3.1-dev (German or English, English fallback). Published 1.3.0 uses browser preferences. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
 
 ## Compatibility and verification
 
