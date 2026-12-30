@@ -48,6 +48,12 @@ Operators should assess this trade-off for their deployment. For accounts requir
 
 System clipboards, extensions, local time accuracy and users' device security also matter.
 
+## S03 – Short TOTP keys
+
+**Decision (2026-12-30): accepted residual risk.** Keep the limits described in [OTP and session controls](#otp-and-session-controls). Existing personal and shared entries remain readable from 40 bits to preserve access across clients. New entries and imports in this app require at least 80 bits and explicit confirmation below the 128-bit minimum in RFC 4226. This exception accepts shorter issuer-provided secrets for compatibility. It does not make them compliant.
+
+Only the issuer can provision a matching replacement secret. Where possible, enrol again with a longer key. [Issue #46](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/46) tracks an optional local warning for existing short keys. This decision leaves storage, sharing and runtime behaviour unchanged.
+
 ## Operations and compatibility
 
 The [1.3.0 production AIO upgrade](VALIDATION_1.3.0.md) used the compiled, unsigned TAR.GZ. All 21 browser checks passed on that installation. Production import checks stopped at preview and cancellation. Saving and independent TOTP comparison were tested in the [earlier development lab](RELEASE_1.3.0.md#isolated-nextcloud-lab).
