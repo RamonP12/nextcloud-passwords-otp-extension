@@ -1,6 +1,6 @@
 # Passwords prerequisite and lifecycle
 
-OTP 1.1.4 and 1.2.0 permit stable Passwords builds **2026.11.20 through
+OTP 1.1.4, 1.2.0 and 1.3.0 permit stable Passwords builds **2026.11.20 through
 2026.11.29** in the 2026.11 release line. Passwords must be installed, enabled,
 and accessible to the current user. The installed version must match the
 on-disk manifest. The developer-reviewed upstream package is Passwords
@@ -11,10 +11,10 @@ nightlies and LSR variants require a compatibility review. [Upstream version scr
 
 ## What happens when Passwords is unavailable
 
-| Situation | OTP 1.1.4 and 1.2.0 behavior |
+| Situation | OTP 1.1.4, 1.2.0 and 1.3.0 behavior |
 | --- | --- |
 | First installation with no recorded migration and Passwords absent, disabled or incompatible | The schema migration rejects registration. Nextcloud may already have extracted the app files. |
-| A registered OTP instance opens while Passwords is absent, disabled, incompatible or has an update pending | Initial page state and bootstrap are unavailable. Session status denies continued use. |
+| A registered OTP instance opens while Passwords is absent, disabled, incompatible or has an update pending | Initial page state and bootstrap are unavailable. The session check fails and blocks continued use. See [session-check responses](#session-check-responses) for the version differences. |
 | Passwords is removed with or without retained data | The runtime guard detects the missing registration or files on the next request. |
 | Passwords is restricted to selected groups | Configured Passwords access is evaluated for the current user. Other users retain their permissions. |
 | A compatible Passwords installation returns | Reload OTP to open a fresh vault session. The configured OTP group or all-user scope is preserved. |
@@ -32,6 +32,21 @@ formats still need integration review.
 Detection for an already open browser depends on its next session check. An
 already copied code is outside the app's control. Read the [security review](SECURITY_REVIEW.md)
 for the WebUI token scope and related limits.
+
+### Session-check responses
+
+The prerequisite rules are the same in all three versions and in the current
+1.3.1 development source. Since 1.3.0 the session-status endpoint separates an
+unavailable prerequisite from denied access.
+
+| Cause | 1.1.4 and 1.2.0 | Since 1.3.0 |
+| --- | --- | --- |
+| Passwords absent, disabled for everyone, incompatible or with an update pending | HTTP 403 | HTTP 503, unavailable. The Nextcloud login state remains unknown. |
+| The current user has no access to Passwords | HTTP 403 | HTTP 403, denied |
+
+The vault locks in each case. See [session status decisions](ARCHITECTURE.md#session-status-decisions)
+for all results and the [user guide](USER_GUIDE.md#understand-a-session-check-failure)
+for the messages shown.
 
 ## Transition from version 1.1.3
 
@@ -51,7 +66,8 @@ For systems running the released 1.1.3, follow the historical steps in the
 For the subsequent app-only 1.1.3 → 1.1.4 upgrade, see the
 [production AIO procedure and acceptance](VALIDATION_1.1.4.md).
 The [1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md) kept Passwords 2026.11.20
-enabled throughout the OTP file exchange.
+enabled throughout the OTP file exchange. The [1.2.0 → 1.3.0 upgrade](VALIDATION_1.3.0.md)
+did the same.
 The version-specific deployment tools use the exact reviewed dependency build
 from [the PHP policy](../lib/Service/PasswordsDependency.php). On development
 source this is `2026.11.20`, which also defines the runtime maintenance line.
