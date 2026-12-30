@@ -3,6 +3,8 @@
 This overview describes [release 1.3.0](RELEASE_1.3.0.md) and explicitly identified changes in the [unreleased 1.3.1 development build](RELEASE_1.3.1_PREPARATION.md). Follow the
 [vulnerability reporting policy](../.github/SECURITY.md) for private disclosure.
 
+The separate [2026-12-30 App Store conformity review](APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records upstream interface/data-minimization, licensing, scalability and release-accountability questions. It does not change S01–S04 decisions or extend pilot acceptance to public distribution.
+
 ## Scope and authentication
 
 `passwords_otp` is an unofficial companion to Nextcloud Passwords. It uses the existing Passwords vault and leaves Passwords source files unchanged. Page access requires an authenticated Nextcloud session. An authenticated, CSRF-protected bootstrap POST obtains the upstream credential after page load. Initial HTML contains no bearer token.
