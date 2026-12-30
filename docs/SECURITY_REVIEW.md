@@ -38,7 +38,15 @@ The importer rejects detected multiple QR codes, unsupported formats and conflic
 
 Previewing an import creates no record. The user must confirm the settings, accept any short-key exception separately, enter the service password and explicitly save. The validated key and reviewed fields enter the existing creation flow. The UI cannot edit or delete existing entries. It submits the create request once and checks the stored entry by readback. If the outcome is uncertain, check Passwords before trying again. The app never automatically replays the POST.
 
-Passwords and OTP secrets stored in the same vault may be compromised together. System clipboards, extensions, local time accuracy and users' device security also matter.
+## S02 – Shared vault for passwords and TOTP secrets
+
+**Decision (2026-12-30): accepted residual risk.** Keep the existing Passwords record, sharing model and local TOTP generation. The `client.ios.otp` field lets compatible Android, iOS and web clients use the same entry. An OTP-only encryption format would require changes to those clients. We will retain the shared format and avoid a second key and permissions system.
+
+Anyone who obtains the decrypted record including its OTP field can obtain both the password and the TOTP secret. A Passwords master password and client-side encryption protect the vault where enabled. Once the record is decrypted, both secrets are available together. An extra prompt in the web companion alone cannot enforce separation across clients.
+
+Operators should assess this trade-off for their deployment. For accounts requiring independent factors, keep the second factor outside Passwords, for example on a hardware security key registered directly with the target service. Revisit this decision if compatible clients adopt independent protection for shared OTP fields. The separate [WebUI credential scope issue](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1) remains open.
+
+System clipboards, extensions, local time accuracy and users' device security also matter.
 
 ## Operations and compatibility
 
