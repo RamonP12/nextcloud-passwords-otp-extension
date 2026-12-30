@@ -54,6 +54,16 @@ System clipboards, extensions, local time accuracy and users' device security al
 
 Only the issuer can provision a matching replacement secret. Where possible, enrol again with a longer key. [Issue #46](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/46) tracks an optional local warning for existing short keys. This decision leaves storage, sharing and runtime behaviour unchanged.
 
+## S04 – Server-side session closure and inactivity
+
+**Decision (2026-12-30): retain immediate local locking and schedule a five-minute maximum inactivity period for the next release.** The intended workflow is to unlock the vault, copy a TOTP code and continue to the target service. Five minutes is sufficient for this workflow. A later login after inactivity requires reopening the vault.
+
+Source inspection of the [official Passwords 2026.11.20 release](https://apps.nextcloud.com/apps/passwords/releases?platform=35) established that `SessionService::load()` checks the last update timestamp against the per-user `user.session.lifetime` (default 600 seconds). The API middleware calls `SessionService::save()` after normal API responses, including password list requests. Consequently, successful automatic account refreshes extend the upstream inactivity deadline. For the temporary WebUI token, `ApiTokenHelper::createToken()` sets expiry to the configured lifetime plus 120 seconds, and `SessionService::refreshTemporaryToken()` can extend it. A successful `session/close` deletes the old API session; it does not guarantee revocation of the WebUI token. An interrupted close cannot guarantee remote invalidation.
+
+In 1.3.0 the local deadline follows the Passwords idle policy and may be disabled by `client.session.keepalive = 0`. Preserve automatic list refreshes to detect revoked shares. [Issue #48](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/48) targets the next release: always apply a local maximum of 300 seconds of inactivity, honour shorter Passwords limits and stricter activity policies, and never reset the deadline for automatic refreshes or session checks. Local locking remains immediate and server-side closing remains best effort. The upstream session/token limitation remains a residual risk, including when a request fails or the browser terminates. Issue #1 remains independent.
+
+This decision is documentation only. The actual production user-specific setting and runtime server expiry were not measured; the new local limit is pending implementation and regression testing.
+
 ## Operations and compatibility
 
 The [1.3.0 production AIO upgrade](VALIDATION_1.3.0.md) used the compiled, unsigned TAR.GZ. All 21 browser checks passed on that installation. Production import checks stopped at preview and cancellation. Saving and independent TOTP comparison were tested in the [earlier development lab](RELEASE_1.3.0.md#isolated-nextcloud-lab).
