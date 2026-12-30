@@ -59,3 +59,7 @@ list refreshes and session checks remain per active vault. Future representative
 load tests should exercise a mix of personal and shared entries, peak active
 sessions, synchronized refreshes, database queries, PHP utilization and latency.
 Report tested user and account counts rather than infer capacity from the pilot.
+
+## App Store preparation (separate workstream)
+
+The [2026-12-30 Store conformity review](APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records AS01–AS09 and P01–P11, including the measured quadratic client-side presentation issue (#54). Public Store readiness and signing remain tracked under #14 with #51–#56. These items are outstanding planning gates, not implemented changes or automatic changes to the ordinary unsigned 1.3.1 scope. The S01–S04 decisions above remain unchanged. No developer contact or Store publication is authorized here.
