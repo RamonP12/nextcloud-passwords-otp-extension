@@ -1,5 +1,9 @@
 # Nextcloud tar.gz distribution and App Store signing
 
+## Store-readiness review (2026-12-30)
+
+The [App Store conformity review](APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records AS01–AS09 and questions P01–P11, with evidence and tracking issues #51–#56 under #14. Resolve the applicable Store gates and verify the final candidate before signing/publication. The current release remains unsigned; no official certificate, upstream approval, or verified 500-user capacity is claimed.
+
 ## Status of 1.3.0
 
 **GitHub distribution only.** The [published v1.3.0 release](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases/tag/v1.3.0)
