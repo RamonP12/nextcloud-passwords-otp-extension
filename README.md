@@ -11,7 +11,7 @@ Development on `main` uses **1.3.1-dev**. The [next-release preparation](docs/RE
 
 The app is designed for general multi-user Nextcloud deployments, with a design target of at least 500 users. The current production reference is a small pilot installation. Capacity at that scale has not yet been established by load tests.
 
-Use the version-matched **tar.gz**, checksum and build manifest from [GitHub Releases](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication.
+Use the version-matched **tar.gz**, checksum and build manifest from [GitHub Releases](https://github.com/RamonP12/nextcloud-passwords-otp-extension/releases). The ZIP is also provided for the existing transactional localhost installer. The published **v1.0.0** archive, tag and historical acceptance records remain unchanged. The unsigned packages are for manual distribution. Store publication is tracked in #14. [App Store packaging](docs/APPSTORE_PACKAGING.md) separates archive compatibility from certificate signing and publication. The [Store conformity review](docs/APPSTORE_CONFORMITY_REVIEW_2026-12-30.md) records outstanding release criteria and upstream questions; no Store approval is claimed.
 
 ## Vue migration
 
