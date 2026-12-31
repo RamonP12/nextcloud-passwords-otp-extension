@@ -7,7 +7,7 @@ An **independent, unofficial Nextcloud app** that displays time-based one-time p
 
 **Latest published release: 1.3.0.** This version adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
 
-The unpublished candidate uses **1.3.1**. The [next-release preparation](docs/RELEASE_1.3.1_PREPARATION.md) covers the five-minute local inactivity limit and verification gates. See the [changelog](CHANGELOG.md) for earlier versions.
+The unpublished candidate uses **1.3.1**. See [release notes](docs/RELEASE_1.3.1.md). The [next-release preparation](docs/RELEASE_1.3.1_PREPARATION.md) covers the five-minute local inactivity limit and verification gates. See the [changelog](CHANGELOG.md) for earlier versions.
 
 The app is designed for general multi-user Nextcloud deployments, with a design target of at least 500 users. The current production reference is a small pilot installation. Capacity at that scale has not yet been established by load tests.
 

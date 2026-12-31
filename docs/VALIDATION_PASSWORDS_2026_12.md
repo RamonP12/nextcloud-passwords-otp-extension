@@ -1,4 +1,4 @@
-# Passwords December compatibility – OTP 1.3.1-dev
+# Passwords December compatibility – OTP 1.3.1
 
 ## Scope and decision
 
@@ -15,7 +15,43 @@ Only .20 in each line is an installer target. Patch boundary tests use
 simulated metadata. Future monthly releases, nightly and LSR builds remain
 blocked. Installed/on-disk agreement and API checks still apply.
 
-## Verification on 2026-12-31
+## Release candidate verification on 2026-12-31
+
+The [1.3.1 code](https://github.com/RamonP12/nextcloud-passwords-otp-extension/commit/7ec6379c46d38c15cffca5ee96b78b0109e4e7a7)
+uses the final asset names and build markers. The local test package was
+built from the identical Git tree. See [PR #60](https://github.com/RamonP12/nextcloud-passwords-otp-extension/pull/60)
+for the final CI artifact, integration results and follow-up observations.
+The manifest binds each archive to its own build revision.
+
+- Local checks passed with 339 JavaScript and 21 pinned-client tests,
+  111 Python tests, 114 + 29 + 2 PHP assertions, 20 core lifecycle cases
+  and 86 Chromium cases. The lockfile audit found no known vulnerabilities.
+- Isolated HTTPS, Nextcloud 35.0.4.3, PHP 8.4.27, PostgreSQL 17.12,
+  Redis 8.0.2 for locking and distributed cache, synthetic data only.
+  A group-restricted installation passed all six November core integration
+  cases. Upgrade to December retained OTP 1.3.1 and passed db:schema:check.
+- **Separate all-user upgrade passed.** Start with the published 1.3.0
+  TAR.GZ (SHA-256 `efabe70e3d195695be87a9d22a50c851de2fd144613d3537fc76b78bf691b429`)
+  and November. Upgrade OTP to 1.3.1, then Passwords to December, using
+  occ upgrade after each file exchange. At all three stages the same record
+  passed independent TOTP and native clipboard checks, manual session close
+  returned HTTP 200, enablement remained global and the schema matched.
+- A first password creation on November with PostgreSQL database locking
+  failed in upstream SSE key initialization (SQLSTATE 22001, lock key
+  longer than 64 characters). Redis locking resolved it. A fresh December
+  installation with database locking passed this same first-write scenario.
+  The upstream lock name is shorter in December.
+- With a 60-second upstream limit, local lock occurred after 60.1 seconds.
+  Close returned 412, so remote closure is unconfirmed. A frozen tab resumed
+  locked at 63.1 seconds with a session-check timeout message. The protected
+  list was absent. Never infer guaranteed remote revocation from local lock.
+- The live runner's five-second UI assertion timed out twice during December
+  startup with concurrent tests. The diagnostic rerun allows Playwright
+  assertions 25 seconds. Application deadlines remain unchanged.
+- No production data, AIO orchestration, external proxy, mobile-device,
+  500-user load, native zoom or full visual matrix acceptance is implied.
+
+## Earlier 1.3.1-dev evidence
 
 - Local regression checks passed. 339 JS tests, 21 pinned-client tests,
   111 Python tests, PHP contracts, 20 Nextcloud core lifecycle cases and
@@ -25,12 +61,12 @@ blocked. Installed/on-disk agreement and API checks still apply.
   [the integration suite](../tests/integration/README.md) with
   `--core-only`, shared, outsider and CSE accounts. Retain the database
   and OTP installation across the upstream upgrade.
-- November passed all six integration cases, including incorrect and correct
+- November and December each passed all six integration cases, including incorrect and correct
   master passwords, encrypted creation, read-only sharing and expiry.
   Nextcloud upgraded Passwords to 2026.12.20 with OTP still enabled.
   SQLite reported missing indexes on job_classes_registry and federated_invites.
   Check the target schema separately before production rollout.
-- This fixture does not certify AIO/PostgreSQL, mobile apps, all browsers,
+- The development build also passed both six-case suites on PostgreSQL with Redis. This does not certify AIO, mobile apps, all browsers,
   a 500-user workload or any future patch. The integration run excludes
   the visual matrix. Production remains unchanged.
 

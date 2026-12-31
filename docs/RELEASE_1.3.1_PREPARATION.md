@@ -49,7 +49,7 @@ commit because advisories can change.
 | Publication | Release notes and digests for the final version, with signing status and verification scope. Preserve historical release tags and assets. |
 | AIO upgrade | After publication, record actual authorized upgrade with version-specific hashes, core integrity scans, activation scope and functional acceptance. Keep private backups outside the web root. |
 
-No final-version hash, signing certificate, live integration result or
+See [candidate evidence](VALIDATION_PASSWORDS_2026_12.md). No signing certificate or
 production approval is claimed here. See [release coordination](DEVELOPMENT.md#release-coordination)
 and [manual AIO upgrade](INSTALLATION.md#manual-aio-upgrade).
 
