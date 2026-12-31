@@ -20,7 +20,7 @@ import sys
 import tempfile
 import uuid
 from contextlib import contextmanager
-from release import VERSION, PackageError, digest, validate_package, extract_checked, reviewed_passwords_version
+from release import VERSION, PackageError, digest, validate_package, extract_checked, reviewed_passwords_versions
 
 CONTAINER = 'nextcloud-aio-nextcloud'
 APP = 'passwords_otp'
@@ -74,8 +74,8 @@ def local_docker():
 
 
 class AioBackend:
-    def __init__(self, reviewed_passwords: str | None = None):
-        self.reviewed_passwords = reviewed_passwords or reviewed_passwords_version()
+    def __init__(self, reviewed_passwords: tuple[str, ...] | None = None):
+        self.reviewed_passwords = reviewed_passwords or reviewed_passwords_versions()
 
     def docker(self, *args: str, allow_failure: bool = False, timeout: int = 60):
         return invoke(['docker', *args], timeout=timeout, allow_failure=allow_failure)
@@ -103,7 +103,7 @@ class AioBackend:
         return {key: m.get(key) for key in ('Type', 'Name', 'Source', 'Destination', 'RW')}
 
     def check_base(self, expected_nc: str, expected_passwords: str) -> dict:
-        if expected_passwords != self.reviewed_passwords:
+        if expected_passwords not in self.reviewed_passwords:
             raise AioError(f'OTP {VERSION} requires Passwords {self.reviewed_passwords}; another version needs a compatibility review')
         local_docker()
         info = json.loads(self.docker('inspect', CONTAINER))[0]
@@ -483,7 +483,7 @@ def main(argv: list[str] | None = None):
     parser.add_argument('--sha256')
     parser.add_argument('--state-dir', type=pathlib.Path, default=DEFAULT_STATE)
     parser.add_argument('--expect-nc', default='35.0.2')
-    parser.add_argument('--expect-passwords', help='Passwords version to verify (defaults to the reviewed build)')
+    parser.add_argument('--expect-passwords', help='Passwords version to verify (defaults to the first reviewed build)')
     parser.add_argument('--confirm-production', action='store_true')
     parser.add_argument('--ack-aio-backup', dest='ack_backup', action='store_true')
     parser.add_argument('--accept-unapproved-rc', action='store_true')
@@ -501,8 +501,8 @@ def main(argv: list[str] | None = None):
         if not args.package or not args.sha256 or not re.fullmatch('[0-9a-f]{64}', args.sha256):
             parser.error('Explicit --package and 64-character --sha256 required')
         files, manifest, expected = load_package(args.package.resolve(), args.sha256)
-    reviewed = reviewed_passwords_version(files)
-    args.expect_passwords = reviewed if args.expect_passwords is None else args.expect_passwords
+    reviewed = reviewed_passwords_versions(files)
+    args.expect_passwords = reviewed[0] if args.expect_passwords is None else args.expect_passwords
     backend = AioBackend(reviewed)
     if args.inspect:
         base = backend.check_base(args.expect_nc, args.expect_passwords)

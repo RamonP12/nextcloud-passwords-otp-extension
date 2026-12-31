@@ -16,9 +16,9 @@ use Throwable;
 /** Global prerequisite only. User/group permissions remain a separate check. */
 final class PasswordsDependency {
     public const APP_ID = 'passwords';
-    // The installer checks use this exact build. Runtime also accepts stable patch
-    // builds in this release line, subject to the metadata and interface checks.
-    public const REVIEWED_VERSION = '2026.11.20';
+    // The installer checks use these exact builds. Runtime also accepts stable patch
+    // builds in these release lines, subject to the metadata and interface checks.
+    public const REVIEWED_VERSIONS = ['2026.11.20', '2026.12.20'];
     private const REQUIRED_METHODS = [
         ApiTokenHelper::class => ['getWebUiToken'],
         EnvironmentService::class => ['getUserId', 'isImpersonating'],
@@ -41,10 +41,11 @@ final class PasswordsDependency {
             if ($info === false || (string) $info->id !== self::APP_ID) return 'passwords-missing';
             if (!$this->appManager->isEnabledForAnyone(self::APP_ID)) return 'passwords-disabled';
             if ((string) $info->version !== $installed) return 'passwords-update-pending';
-            $releaseLine = substr(self::REVIEWED_VERSION, 0, -1);
-            if (strlen($installed) !== strlen(self::REVIEWED_VERSION)
-                    || !str_starts_with($installed, $releaseLine)
-                    || !ctype_digit(substr($installed, -1))) return 'passwords-incompatible';
+            // Match exactly one ASCII patch digit in an explicitly reviewed line.
+            if (!preg_match('/^[0-9]{4}\.[0-9]{2}\.2[0-9]$/D', $installed)
+                    || !in_array(substr($installed, 0, -1) . '0', self::REVIEWED_VERSIONS, true)) {
+                return 'passwords-incompatible';
+            }
             foreach (self::REQUIRED_METHODS as $class => $methods) {
                 foreach ($methods as $name) {
                     $method = new ReflectionMethod($class, $name);
@@ -68,9 +69,9 @@ final class PasswordsDependency {
         if (($versions[Application::APP_ID] ?? '') !== '') return;
         $reason = $this->reason();
         if ($reason !== null) {
-            $latestPatch = substr(self::REVIEWED_VERSION, 0, -1) . '9';
+            $ranges = array_map(static fn(string $v): string => $v . '–' . substr($v, 0, -1) . '9', self::REVIEWED_VERSIONS);
             throw new RuntimeException('Passwords OTP cannot be enabled. Install and enable a compatible Passwords '
-                . self::REVIEWED_VERSION . '–' . $latestPatch
+                . implode(' or ', $ranges)
                 . ' build and complete any pending updates. Reason: ' . $reason);
         }
     }

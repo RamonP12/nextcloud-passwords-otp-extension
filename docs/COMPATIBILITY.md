@@ -12,17 +12,34 @@ Passwords **2026.11.20**. The maintainer used the compiled TAR.GZ and
 preserved all-user access. Restricted groups, the ZIP first-install tool
 and a production rollback require separate verification.
 
-## Unreleased development version 1.3.1-dev
+## Unpublished release candidate 1.3.1
 
 The five-minute local inactivity cap uses existing Passwords settings and the
 existing lock flow. The Store preparation changes use the upstream settings/get
 operation and promote existing locked Nextcloud libraries to direct dependencies.
-The app follows the effective Nextcloud language. Database and mobile formats remain unchanged. This does not expand the supported Nextcloud or Passwords
-version range. See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
+The app follows the effective Nextcloud language. Database and mobile formats remain unchanged. Nextcloud remains at 35. The candidate adds stable Passwords 2026.12.20–29 alongside 2026.11.20–29. Installers accept only the two reviewed .20 builds. See [December validation](VALIDATION_PASSWORDS_2026_12.md). See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
 
 The design target is at least 500 users. Capacity at that scale remains to be
 verified under representative account counts and concurrency. The published AIO
 acceptance records reflect individual installations.
+
+## Technology review and Nextcloud 36 follow-up (2026-12-31)
+
+The [Vue migration](NEXTCLOUD_VUE_MIGRATION.md) was implemented on 2026-11-19.
+Published 1.3.0, main and candidate 1.3.1 use Vue 3.5.47,
+@nextcloud/vue 9.15.0, Vite 8.4.2 and @vitejs/plugin-vue 6.1.1; no Vue 2
+installation is present in the reviewed lockfiles. No further Vue migration
+is required.
+
+The current manifest and AIO installer limit PHP to 8.3–8.5. CI exercises
+PHP 8.5 contracts. PHP 8.6 is untested and outside supported scope.
+The [Nextcloud 35 requirements](https://docs.nextcloud.com/server/35/admin_manual/installation/system_requirements.html)
+and actual [35.0.4 version check](https://github.com/nextcloud/server/blob/v35.0.4/lib/versioncheck.php#L16-L22)
+exclude PHP 8.6. Defer the PHP 8.6 review to stable Nextcloud 36,
+together with S01 ([#1](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1)).
+Track PHP compatibility independently in [#61](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/61).
+Confirm upstream support, review changes, extend tests and verify real
+PostgreSQL/Redis integration before expanding the declared range.
 
 ## Previous published version 1.2.0
 
@@ -95,7 +112,7 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.3.1-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.3.1** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 

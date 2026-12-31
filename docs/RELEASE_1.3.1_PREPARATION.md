@@ -2,7 +2,9 @@
 
 ## Scope
 
-The current development version is **1.3.1-dev**, with `app-131-dev` assets.
+Review the [November to December compatibility checks](VALIDATION_PASSWORDS_2026_12.md) before packaging or deploying.
+
+The unpublished candidate is **1.3.1**, with `app-131` assets.
 The latest published version remains [1.3.0](RELEASE_1.3.0.md). Preparation
 does not publish, sign, install or certify a new release. Keep the reference
 installation on its existing version until the selected release is verified
@@ -26,6 +28,13 @@ See [Security review](SECURITY_REVIEW.md) for the rationale and upstream source
 inspection. No new API calls, upstream interface, dependency, persisted data,
 or new database migration is required for the inactivity change.
 
+## Nextcloud 36 follow-up
+
+PHP 8.6 compatibility is deferred until stable Nextcloud 36, coordinated
+with S01; see [#61](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/61) and
+[compatibility review](COMPATIBILITY.md#technology-review-and-nextcloud-36-follow-up-2026-12-31).
+Vue 3 migration is already complete. No PHP-range change in 1.3.1.
+
 ## Dependency maintenance
 
 The preparation audit reported [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
@@ -47,7 +56,7 @@ commit because advisories can change.
 | Publication | Release notes and digests for the final version, with signing status and verification scope. Preserve historical release tags and assets. |
 | AIO upgrade | After publication, record actual authorized upgrade with version-specific hashes, core integrity scans, activation scope and functional acceptance. Keep private backups outside the web root. |
 
-No final-version hash, signing certificate, live integration result or
+See [candidate evidence](VALIDATION_PASSWORDS_2026_12.md). No signing certificate or
 production approval is claimed here. See [release coordination](DEVELOPMENT.md#release-coordination)
 and [manual AIO upgrade](INSTALLATION.md#manual-aio-upgrade).
 

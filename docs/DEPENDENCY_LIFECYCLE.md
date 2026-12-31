@@ -52,9 +52,9 @@ For the subsequent app-only 1.1.3 → 1.1.4 upgrade, see the
 [production AIO procedure and acceptance](VALIDATION_1.1.4.md).
 The [1.1.4 → 1.2.0 upgrade](VALIDATION_1.2.0.md) kept Passwords 2026.11.20
 enabled throughout the OTP file exchange.
-The version-specific deployment tools use the exact reviewed dependency build
+The version-specific deployment tools use exact reviewed dependency builds
 from [the PHP policy](../lib/Service/PasswordsDependency.php). On development
-source this is `2026.11.20`, which also defines the runtime maintenance line.
+source these are `2026.11.20` and `2026.12.20`. Runtime accepts the stable .20–29 patches of each line. See [December validation and upgrade order](VALIDATION_PASSWORDS_2026_12.md).
 See [deployment boundaries](DEVELOPMENT.md#maintainer-only-local-tools-and-deployment-boundaries).
 
 ## Verification and remaining installed-server acceptance

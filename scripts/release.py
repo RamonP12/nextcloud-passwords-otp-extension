@@ -3,10 +3,10 @@
 from __future__ import annotations
 import argparse, hashlib, io, json, os, pathlib, re, stat, subprocess, zipfile
 import xml.etree.ElementTree as ET
-VERSION='1.3.1-dev'
+VERSION='1.3.1'
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-JS_ASSET='js/app-131-dev.mjs'
-CSS_ASSET='css/app-131-dev.css'
+JS_ASSET='js/app-131.mjs'
+CSS_ASSET='css/app-131.css'
 PASSWORDS_POLICY='lib/Service/PasswordsDependency.php'
 RUNTIME=('appinfo/info.xml','appinfo/routes.php','lib/AppInfo/Application.php',
  'lib/Controller/PageController.php','lib/Service/PasswordsAuthAdapter.php',
@@ -22,16 +22,20 @@ MAX_UNPACKED=30*1024*1024
 STAMP=(2026,1,1,0,0,0)
 class PackageError(ValueError): pass
 
-def reviewed_passwords_version(files: dict[str, bytes] | None = None) -> str:
-    # Read the exact reviewed build from the checkout or a verified archive.
+def reviewed_passwords_versions(files: dict[str, bytes] | None = None) -> tuple[str, ...]:
+    # Read the exact reviewed builds from the checkout or a verified archive.
     if files is None:
         policy = checked_file(ROOT, PASSWORDS_POLICY).read_bytes()
     else:
         policy = files[PASSWORDS_POLICY]
-    versions = re.findall(rb"^    public const REVIEWED_VERSION = '([0-9]{4}\.[0-9]{2}\.[0-9]0)';$", policy, re.M)
-    if len(versions) != 1:
-        raise PackageError('Missing or ambiguous reviewed Passwords release line')
-    return versions[0].decode('ascii')
+    declarations = re.findall(rb"^    public const REVIEWED_VERSIONS = \[(.*)\];$", policy, re.M)
+    if len(declarations) != 1:
+        raise PackageError('Missing or ambiguous reviewed Passwords builds')
+    versions = declarations[0].split(b", ")
+    if len(set(versions)) != len(versions) or not all(
+            re.fullmatch(rb"'[0-9]{4}\.[0-9]{2}\.20'", v) for v in versions):
+        raise PackageError('Invalid reviewed Passwords builds')
+    return tuple(v[1:-1].decode('ascii') for v in versions)
 
 
 def digest(data:bytes)->str:return hashlib.sha256(data).hexdigest()
@@ -321,8 +325,8 @@ def make_package(root:pathlib.Path,commit:str)->tuple[bytes,dict]:
         files[relative]=checked_file(root,relative).read_bytes()
     if identity(files['appinfo/info.xml'])!=('passwords_otp',VERSION):raise PackageError('Unexpected app identity/version')
     js=files[JS_ASSET]
-    if len(js)<10000 or b'PASSWORDS_OTP_JS_131_DEV_VERIFIED' not in js:raise PackageError('Fresh production bundle missing')
-    if b'PASSWORDS_OTP_CSS_131_DEV_VERIFIED' not in files[CSS_ASSET]:raise PackageError('CSS marker missing')
+    if len(js)<10000 or b'PASSWORDS_OTP_JS_131_VERIFIED' not in js:raise PackageError('Fresh production bundle missing')
+    if b'PASSWORDS_OTP_CSS_131_VERIFIED' not in files[CSS_ASSET]:raise PackageError('CSS marker missing')
     for prohibited in [b'OTP_HOTP_WRITE_TEST_ONLY',b'hotpNext(',b'hotp-commit-uncertain',b'passwords-otp-ap4__']:
         if prohibited in js:raise PackageError('Removed feature leaked into runtime')
     bundle_inputs=validate_bundle_metadata(root,files)

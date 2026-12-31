@@ -2,7 +2,9 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [Unreleased] – 1.3.1-dev
+## [Unreleased] – 1.3.1
+
+- Support stable Passwords 2026.12.20–29 alongside 2026.11.20–29. Install the compatible OTP release before upgrading Passwords. See [validation and deployment order](docs/VALIDATION_PASSWORDS_2026_12.md).
 
 - [S04 / #48](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/48): enforce a local inactivity limit of at most five minutes, including when Passwords allows always keep alive. Honour shorter valid Passwords limits and request-only activity. Automatic list refreshes and session checks never extend the local deadline. Preserve immediate secret clearing, uncertain-write handling and best-effort remote session close.
 - Record the S02 shared-vault and S03 short-key compatibility decisions. Defer the S01 token-scope investigation until Nextcloud 36 is stable. The optional short-key warning for existing records remains in #46.

@@ -36,7 +36,7 @@ namespace {
     use OCA\PasswordsOtp\Service\PasswordsDependency;
 
     final class FakeApps implements \OCP\App\IAppManager {
-        public array $versions = ['passwords' => '2026.11.20', 'passwords_otp' => '1.3.1-dev'];
+        public array $versions = ['passwords' => '2026.11.20', 'passwords_otp' => '1.3.1'];
         public bool $enabled = true;
         public bool $missingPath = false;
         public bool $unavailable = false;
@@ -103,13 +103,13 @@ namespace {
     }
     class_alias(TokenDouble::class, $apiClass);
 
-    foreach (['2026.11.20', '2026.11.21', '2026.11.29'] as $version) {
+    foreach (['2026.11.20', '2026.11.21', '2026.11.29', '2026.12.20', '2026.12.21', '2026.12.29'] as $version) {
         $apps->versions['passwords'] = $version;
         $apps->diskVersion($version);
         check($dependency->reason() === null, 'compatible maintenance version '.$version);
     }
     check($apps->pathCalls[0] === ['passwords', true], 'metadata lookup bypasses stale app path cache');
-    foreach (['2026.11.19', '2026.11.30', '2026.12.20', '2026.11.21-build1', '2026.11.20.0'] as $version) {
+    foreach (['2026.11.19', '2026.11.30', '2026.12.10', '2026.12.19', '2026.12.30', '2026.12.20-build1', '2026.12.200', '2027.1.20', '2027.01.20', '2026.11.21-build1', '2026.11.20.0'] as $version) {
         $apps->versions['passwords'] = $version;
         $apps->diskVersion($version);
         check($dependency->reason() === 'passwords-incompatible', 'unreviewed version '.$version);

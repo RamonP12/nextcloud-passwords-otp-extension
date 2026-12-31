@@ -13,8 +13,8 @@ const acceptedVersions = ['1.2.0', '1.3.0'];
 test('current release metadata and historical acceptance are distinguished in public docs', () => {
     const readme = read('README.md'), info = read('appinfo/info.xml');
     const version = JSON.parse(read('package.json')).version;
-    assert.equal(version, '1.3.1-dev');
-    assert.ok(readme.includes('Development on `main` uses **' + version + '**'));
+    assert.equal(version, '1.3.1');
+    assert.ok(readme.includes('The unpublished candidate uses **' + version + '**'));
     const notes = `docs/RELEASE_${publishedVersion}.md`;
     assert.ok(readme.includes(notes));
     assert.ok(read('CHANGELOG.md').includes(`## [${publishedVersion}]`));
