@@ -17,8 +17,7 @@ and a production rollback require separate verification.
 The five-minute local inactivity cap uses existing Passwords settings and the
 existing lock flow. The Store preparation changes use the upstream settings/get
 operation and promote existing locked Nextcloud libraries to direct dependencies.
-The app follows the effective Nextcloud language. Database and mobile formats remain unchanged. This does not expand the supported Nextcloud or Passwords
-version range. See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
+The app follows the effective Nextcloud language. Database and mobile formats remain unchanged. Nextcloud remains at 35. The candidate adds stable Passwords 2026.12.20–29 alongside 2026.11.20–29. Installers accept only the two reviewed .20 builds. See [December validation](VALIDATION_PASSWORDS_2026_12.md). See [next-release verification](RELEASE_1.3.1_PREPARATION.md).
 
 The design target is at least 500 users. Capacity at that scale remains to be
 verified under representative account counts and concurrency. The published AIO

@@ -22,16 +22,20 @@ MAX_UNPACKED=30*1024*1024
 STAMP=(2026,1,1,0,0,0)
 class PackageError(ValueError): pass
 
-def reviewed_passwords_version(files: dict[str, bytes] | None = None) -> str:
-    # Read the exact reviewed build from the checkout or a verified archive.
+def reviewed_passwords_versions(files: dict[str, bytes] | None = None) -> tuple[str, ...]:
+    # Read the exact reviewed builds from the checkout or a verified archive.
     if files is None:
         policy = checked_file(ROOT, PASSWORDS_POLICY).read_bytes()
     else:
         policy = files[PASSWORDS_POLICY]
-    versions = re.findall(rb"^    public const REVIEWED_VERSION = '([0-9]{4}\.[0-9]{2}\.[0-9]0)';$", policy, re.M)
-    if len(versions) != 1:
-        raise PackageError('Missing or ambiguous reviewed Passwords release line')
-    return versions[0].decode('ascii')
+    declarations = re.findall(rb"^    public const REVIEWED_VERSIONS = \[(.*)\];$", policy, re.M)
+    if len(declarations) != 1:
+        raise PackageError('Missing or ambiguous reviewed Passwords builds')
+    versions = declarations[0].split(b", ")
+    if len(set(versions)) != len(versions) or not all(
+            re.fullmatch(rb"'[0-9]{4}\.[0-9]{2}\.20'", v) for v in versions):
+        raise PackageError('Invalid reviewed Passwords builds')
+    return tuple(v[1:-1].decode('ascii') for v in versions)
 
 
 def digest(data:bytes)->str:return hashlib.sha256(data).hexdigest()

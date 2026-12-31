@@ -16,12 +16,20 @@ class LocalGateTests(unittest.TestCase):
  def test_expected_fixture_inspected_read_only(self):
   b=FakeBackend();before,php,db=local.inspect_fixture(b)
   self.assertEqual((php,db,b.verified),('8.5.12','mysql',1));self.assertEqual(before['passwords'],'2026.11.20')
+ def test_december_and_archive_policy(self):
+  import release
+  b=FakeBackend();b.before['passwords']='2026.12.20'
+  self.assertEqual(local.inspect_fixture(b)[0]['passwords'],'2026.12.20')
+  policy=(release.ROOT/release.PASSWORDS_POLICY).read_bytes()
+  self.assertEqual(release.reviewed_passwords_versions({release.PASSWORDS_POLICY:policy}),('2026.11.20','2026.12.20'))
+  for bad in (policy+policy,policy.replace(b'2026.12.20',b'2026.12.21'),policy.replace(b'2026.12.20',b'2026.11.20'),b''):
+   with self.assertRaises(release.PackageError):release.reviewed_passwords_versions({release.PASSWORDS_POLICY:bad})
  def test_incompatible_versions_fail_closed(self):
   for attr,value in [('php','8.4.27'),('db','pgsql')]:
    with self.subTest(attr=attr):
     b=FakeBackend();setattr(b,attr,value)
     with self.assertRaises(local.GateError):local.inspect_fixture(b)
-  for version in ['2026.10.0','2026.11.21','2026.12.0']:
+  for version in ['2026.10.0','2026.11.21','2026.12.0','2026.12.21','2027.1.20']:
    b=FakeBackend();b.before['passwords']=version
    with self.subTest(passwords=version),self.assertRaises(local.GateError):local.inspect_fixture(b)
  def context(self,base):

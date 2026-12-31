@@ -74,7 +74,7 @@ class Fixture:
             self.page.clock.install()
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
         if capture is not None:
-            self.page.on('response', capture.append)
+            self.page.on('response', lambda response: capture.append(response))
         self.init_script = f'''
 window.OC = {{config: {{version: '35.0.2.2'}}, filePath: (app, dir, file) => '{PREFIX}/apps/' + app + '/' + file}};
 window._oc_webroot = '{PREFIX}'; window._oc_user = 'fixture'; window._oc_isadmin = false;

@@ -268,6 +268,10 @@ namespace Harness {
  check($f['manager']->upgradeApp('passwords'),'Passwords maintenance upgrade completes');
  check($f['dependency']->reason()===null,'matching maintenance version restores access');
  $f['manager']->setDiskVersion('2026.12.20');
+ check($f['dependency']->reason()==='passwords-update-pending','December files require matching installed version');
+ check($f['manager']->upgradeApp('passwords'),'December upgrade completes');
+ check($f['dependency']->reason()===null,'December restores access');
+ $f['manager']->setDiskVersion('2027.1.20');
  check($f['manager']->upgradeApp('passwords'),'out-of-range upgrade completes');
  check($f['dependency']->reason()==='passwords-incompatible','out-of-range package remains blocked');
  check($f['manager']->isEnabledForAnyone('passwords_otp'),'update leaves OTP activated');
