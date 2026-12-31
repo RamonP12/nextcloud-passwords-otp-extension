@@ -23,6 +23,24 @@ The design target is at least 500 users. Capacity at that scale remains to be
 verified under representative account counts and concurrency. The published AIO
 acceptance records reflect individual installations.
 
+## Technology review and Nextcloud 36 follow-up (2026-12-31)
+
+The [Vue migration](NEXTCLOUD_VUE_MIGRATION.md) was implemented on 2026-11-19.
+Published 1.3.0, main and candidate 1.3.1 use Vue 3.5.47,
+@nextcloud/vue 9.15.0, Vite 8.4.2 and @vitejs/plugin-vue 6.1.1; no Vue 2
+installation is present in the reviewed lockfiles. No further Vue migration
+is required.
+
+The current manifest and AIO installer limit PHP to 8.3–8.5. CI exercises
+PHP 8.5 contracts. PHP 8.6 is untested and outside supported scope.
+The [Nextcloud 35 requirements](https://docs.nextcloud.com/server/35/admin_manual/installation/system_requirements.html)
+and actual [35.0.4 version check](https://github.com/nextcloud/server/blob/v35.0.4/lib/versioncheck.php#L16-L22)
+exclude PHP 8.6. Defer the PHP 8.6 review to stable Nextcloud 36,
+together with S01 ([#1](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/1)).
+Track PHP compatibility independently in [#61](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/61).
+Confirm upstream support, review changes, extend tests and verify real
+PostgreSQL/Redis integration before expanding the declared range.
+
 ## Previous published version 1.2.0
 
 The app targets Nextcloud 35 and PHP 8.3–8.5. See [the release notes](RELEASE_1.2.0.md) for verification scope and outstanding checks.

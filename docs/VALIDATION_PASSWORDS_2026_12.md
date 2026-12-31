@@ -47,9 +47,34 @@ The manifest binds each archive to its own build revision.
   list was absent. Never infer guaranteed remote revocation from local lock.
 - The live runner's five-second UI assertion timed out twice during December
   startup with concurrent tests. The diagnostic rerun allows Playwright
-  assertions 25 seconds. Application deadlines remain unchanged.
+  assertions 25 seconds. Application deadlines remain unchanged. The
+  rerun passed all six December cases, yielding 12/12 on PostgreSQL/Redis
+  for both upstream versions combined.
 - No production data, AIO orchestration, external proxy, mobile-device,
   500-user load, native zoom or full visual matrix acceptance is implied.
+
+### Additional test results and distribution status
+
+- December's native editor saved the renamed November OTP entry and OTP
+  still produced the expected TOTP and copied it. Upstream share withdrawal
+  followed by share synchronization removed the shared record from OTP;
+  the personal entry remained usable.
+- On a separate local PostgreSQL fixture without Redis, the final 1.3.1
+  package locked at 299.5 seconds with a 600-second upstream lifetime,
+  always-keepalive configured and four observed automatic list refreshes.
+  Reopening and copying passed; manual close returned HTTP 200. The
+  automatic remote close was not observed in this trace.
+- Two local builds reproduced the candidate archives and runtime file
+  hashes. [GitHub Actions run 53050360045](https://github.com/RamonP12/nextcloud-passwords-otp-extension/actions/runs/53050360045)
+  passed planning, JS/client/PHP contracts and Chromium; reproducible
+  packaging failed before the build because the downloaded pinned zlib
+  1.4 archive failed its expected SHA-256 check. Historical 1.1.4 package
+  reproduction and artifact upload were skipped. Keep the checksum guard.
+  Do not treat the local checks as successful final CI or a published
+  release. Recheck the package gate on the final revision before deployment.
+- As of this review the latest published OTP release remains v1.3.0.
+  PR #60 is an unmerged draft. Last confirmed production versions are
+  OTP 1.3.0 and Passwords 2026.11.20. No production upgrade is recorded.
 
 ## Earlier 1.3.1-dev evidence
 

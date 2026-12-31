@@ -28,6 +28,13 @@ See [Security review](SECURITY_REVIEW.md) for the rationale and upstream source
 inspection. No new API calls, upstream interface, dependency, persisted data,
 or new database migration is required for the inactivity change.
 
+## Nextcloud 36 follow-up
+
+PHP 8.6 compatibility is deferred until stable Nextcloud 36, coordinated
+with S01; see [#61](https://github.com/RamonP12/nextcloud-passwords-otp-extension/issues/61) and
+[compatibility review](COMPATIBILITY.md#technology-review-and-nextcloud-36-follow-up-2026-12-31).
+Vue 3 migration is already complete. No PHP-range change in 1.3.1.
+
 ## Dependency maintenance
 
 The preparation audit reported [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
