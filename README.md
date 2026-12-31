@@ -7,7 +7,7 @@ An **independent, unofficial Nextcloud app** that displays time-based one-time p
 
 **Latest published release: 1.3.0.** This version adds local [QR image](docs/USER_GUIDE.md#import-a-qr-code) and [TOTP link](docs/USER_GUIDE.md#import-a-totp-link) import, [one active OTP tab](docs/USER_GUIDE.md#one-active-otp-tab) and [session diagnostics](docs/USER_GUIDE.md#understand-a-session-check-failure). Use HTTPS and a browser with Web Locks. See the [1.3.0 changes and upgrade notes](docs/RELEASE_1.3.0.md).
 
-Development on `main` uses **1.3.1-dev**. The [next-release preparation](docs/RELEASE_1.3.1_PREPARATION.md) covers the five-minute local inactivity limit and verification gates. See the [changelog](CHANGELOG.md) for earlier versions.
+The unpublished candidate uses **1.3.1**. The [next-release preparation](docs/RELEASE_1.3.1_PREPARATION.md) covers the five-minute local inactivity limit and verification gates. See the [changelog](CHANGELOG.md) for earlier versions.
 
 The app is designed for general multi-user Nextcloud deployments, with a design target of at least 500 users. The current production reference is a small pilot installation. Capacity at that scale has not yet been established by load tests.
 
@@ -32,14 +32,14 @@ The migration includes a Vite build, local regression tests against the compiled
 - Lock the vault locally after inactivity according to Passwords settings. In the unreleased 1.3.1 development build, a five-minute maximum applies even when Passwords permits always keep alive.
 - Use Nextcloud component styling, keyboard-accessible controls, distinct status messages and responsive layouts.
 
-The [localized interface](docs/LOCALIZATION.md) follows Nextcloud in 1.3.1-dev (German or English, English fallback). Published 1.3.0 uses browser preferences. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
+The [localized interface](docs/LOCALIZATION.md) follows Nextcloud in 1.3.1 (German or English, English fallback). Published 1.3.0 uses browser preferences. The [user guide](docs/USER_GUIDE.md) describes both copy controls and the display name used by each version.
 
 ## Compatibility and verification
 
 | Scope | Status |
 | --- | --- |
 | App metadata | Nextcloud 35; PHP 8.3–8.5 |
-| Unreleased 1.3.1-dev | [December compatibility and upgrade order](docs/VALIDATION_PASSWORDS_2026_12.md). Update OTP first. |
+| Unreleased 1.3.1 | [December compatibility and upgrade order](docs/VALIDATION_PASSWORDS_2026_12.md). Update OTP first. |
 | Passwords integration | 1.1.4, 1.2.0 and 1.3.0 accept 2026.11.20 through 2026.11.29 with runtime checks. Installer tooling requires the reviewed build 2026.11.20. |
 | Version 1.3.0 | [Build and public downloads verified](docs/RELEASE_1.3.0.md#verification-scope). [One production AIO upgrade from 1.2.0](docs/VALIDATION_1.3.0.md) passed all 21 browser checks and the final core integrity check. |
 | Version 1.2.0 | [Final build and public downloads verified](docs/RELEASE_1.2.0.md#verification-scope). The [1.1.4 → 1.2.0 upgrade](docs/VALIDATION_1.2.0.md) passed on one production AIO installation with Nextcloud 35.0.3.2 and Passwords 2026.11.20. |

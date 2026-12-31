@@ -4,7 +4,7 @@ The app selects German (`de`) or English (`en`) for its own interface. English i
 
 ## Browser and Nextcloud language settings
 
-In 1.3.1-dev, the effective Nextcloud language takes precedence, including account preferences and an administrator's forced language. The frontend uses getLanguage() and normalizes regional variants such as de_CH. German variants use German. English and unsupported languages use English. Initial status and JavaScript-required text use the server template's Nextcloud language. Reload the page after changing the account language. The app root and dialog portal expose the resolved language to assistive technology. Stored labels and provider names are unchanged.
+In 1.3.1, the effective Nextcloud language takes precedence, including account preferences and an administrator's forced language. The frontend uses getLanguage() and normalizes regional variants such as de_CH. German variants use German. English and unsupported languages use English. Initial status and JavaScript-required text use the server template's Nextcloud language. Reload the page after changing the account language. The app root and dialog portal expose the resolved language to assistive technology. Stored labels and provider names are unchanged.
 
 Published 1.1.4 through 1.3.0 instead follow the browser's ordered preferences. The historical PR #21 results below apply to that earlier behavior.
 

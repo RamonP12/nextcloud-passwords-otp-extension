@@ -4,7 +4,7 @@
 
 Review the [November to December compatibility checks](VALIDATION_PASSWORDS_2026_12.md) before packaging or deploying.
 
-The current development version is **1.3.1-dev**, with `app-131-dev` assets.
+The unpublished candidate is **1.3.1**, with `app-131` assets.
 The latest published version remains [1.3.0](RELEASE_1.3.0.md). Preparation
 does not publish, sign, install or certify a new release. Keep the reference
 installation on its existing version until the selected release is verified

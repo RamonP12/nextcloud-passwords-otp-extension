@@ -22,7 +22,7 @@ if (root) {
         dialogHost.lang = locale;
         document.body.append(dialogHost);
     }
-    root.setAttribute('data-js-build', 'PASSWORDS_OTP_JS_131_DEV_VERIFIED');
+    root.setAttribute('data-js-build', 'PASSWORDS_OTP_JS_131_VERIFIED');
     const boundary = createUiFailureBoundary(() =>
         clearSensitiveDom(document, {inputs: true, codes: true, lock: true}));
     const app = createApp(App, {config, locale, t, onControllerReady: boundary.register});

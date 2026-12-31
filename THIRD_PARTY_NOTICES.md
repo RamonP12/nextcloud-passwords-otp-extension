@@ -53,7 +53,7 @@ Nextcloud and Nextcloud Passwords remain external server dependencies. Their nam
 
 ## Source access for the development bundle
 
-Use the source commit recorded in BUILD.json at https://github.com/RamonP12/nextcloud-passwords-otp-extension with its package-lock.json and build scripts. The following GPL/AGPL dependencies contributed modules to the reviewed 1.3.1-dev build. Source links use the npm registry gitHead for the version whose dist.integrity matched the locked package. Recheck availability and completeness when distributing the final artifact.
+Use the source commit recorded in BUILD.json at https://github.com/RamonP12/nextcloud-passwords-otp-extension with its package-lock.json and build scripts. The following GPL/AGPL dependencies contributed modules to the reviewed 1.3.1 build. Source links use the npm registry gitHead for the version whose dist.integrity matched the locked package. Recheck availability and completeness when distributing the final artifact.
 
 - [@nextcloud/auth 2.6.0](https://github.com/nextcloud-libraries/nextcloud-auth/tree/717ddcce47fb04bbdb0f97a613ee6e0770a36c0d)
 - [@nextcloud/axios 2.6.0](https://github.com/nextcloud-libraries/nextcloud-axios/tree/06dfd2b1c7ed4d2d30fd313b9af8fe8c8bf5be76)

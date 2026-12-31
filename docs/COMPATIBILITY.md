@@ -12,7 +12,7 @@ Passwords **2026.11.20**. The maintainer used the compiled TAR.GZ and
 preserved all-user access. Restricted groups, the ZIP first-install tool
 and a production rollback require separate verification.
 
-## Unreleased development version 1.3.1-dev
+## Unpublished release candidate 1.3.1
 
 The five-minute local inactivity cap uses existing Passwords settings and the
 existing lock flow. The Store preparation changes use the upstream settings/get
@@ -94,7 +94,7 @@ On **2026-11-11**, the exact public v1.0.0 ZIP passed first app installation int
 
 The app reads valid personal/shared **TOTP** fields and creates new Passwords entries. Existing entries are edited and shared through the original Passwords app. HOTP is not supported.
 
-The AIO installer refuses existing OTP deployments. The current source builds **1.3.1-dev** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
+The AIO installer refuses existing OTP deployments. The current source builds **1.3.1** packages. For published versions, use the exact tagged tooling. See [Installation](INSTALLATION.md).
 
 The GitHub release includes a compiled unsigned TAR. App Store signing and an automatic Store update channel remain open. See [App Store packaging](APPSTORE_PACKAGING.md). Declaring and enforcing a Passwords dependency does not make private Passwords integration classes public Nextcloud APIs.
 

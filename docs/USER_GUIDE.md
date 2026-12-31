@@ -4,7 +4,7 @@ The app appears as **Passwords OTP Generator** in Nextcloud navigation and on th
 
 ## Interface language
 
-In 1.3.1-dev the app follows your Nextcloud language, including any language enforced by your administrator. German regional variants use German. All other languages use English. Reload after changing your language.
+In 1.3.1 the app follows your Nextcloud language, including any language enforced by your administrator. German regional variants use German. All other languages use English. Reload after changing your language.
 
 In releases 1.1.4 through 1.3.0, the app uses the first supported language in your browser preferences. For example, German (Switzerland) selects German, and French with no other supported preference selects English. Put your preferred supported language first in the browser, then reload the page or reopen the app. The Nextcloud menu can use a different language set by your account or administrator.
 
@@ -109,12 +109,12 @@ when the vault opens. Reload OTP to apply a setting changed in Passwords.
 **Published 1.3.0:** the default duration is 600 seconds and always keep alive
 disables the local timer.
 
-**Unreleased 1.3.1-dev:** the local inactivity limit is always at most five
+**Unreleased 1.3.1:** the local inactivity limit is always at most five
 minutes (300 seconds). A valid shorter Passwords duration still applies. This
 allows time to unlock, copy a code and continue to the service. Reopen the
 vault after remaining inactive for the configured interval.
 
-| Passwords mode | 1.3.1-dev OTP behavior |
+| Passwords mode | 1.3.1 OTP behavior |
 | --- | --- |
 | Explicit always keep alive (0) | Local timer remains active. Trusted keyboard, pointer and form input in OTP extend the deadline. |
 | Keep alive on activity (1) or no explicit mode | Trusted keyboard, pointer and form input in OTP extend the deadline. |

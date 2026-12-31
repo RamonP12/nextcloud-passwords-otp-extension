@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions target an unofficial Nextcloud Passwords companion. The current release is [1.3.0](docs/RELEASE_1.3.0.md). Development on `main` uses **1.3.1-dev**. Historical release and verification records are available for earlier versions. Do not alter existing release tags, assets or recorded checksums.
+Contributions target an unofficial Nextcloud Passwords companion. The current release is [1.3.0](docs/RELEASE_1.3.0.md). The unpublished candidate uses **1.3.1**. Historical release and verification records are available for earlier versions. Do not alter existing release tags, assets or recorded checksums.
 
 ## Before contributing
 

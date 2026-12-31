@@ -2,7 +2,7 @@
 
 All notable changes to the publicly maintained project are documented here. The first public source baseline is **1.0.0**; internal development candidates are not published as supported releases.
 
-## [Unreleased] – 1.3.1-dev
+## [Unreleased] – 1.3.1
 
 - Support stable Passwords 2026.12.20–29 alongside 2026.11.20–29. Install the compatible OTP release before upgrading Passwords. See [validation and deployment order](docs/VALIDATION_PASSWORDS_2026_12.md).
 
