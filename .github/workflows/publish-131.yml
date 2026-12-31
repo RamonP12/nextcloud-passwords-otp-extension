@@ -1,0 +1,64 @@
+name: Publish verified OTP 1.3.1
+on:
+  push:
+    branches: ['release/publish-otp-1.3.1']
+    paths: ['.github/workflows/publish-131.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-otp-131
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: RamonP12/nextcloud-passwords-otp-extension
+      REV: dee501c2c4928a0ae1f2760882efe289ce5057a1
+      RUN_ID: '53051971806'
+    steps:
+      - name: Confirm successful main CI and verify all five release assets
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$RUN_ID" --json headSha --jq .headSha)" = "$REV"
+          gh run watch "$RUN_ID" --exit-status
+          test "$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)" = success
+          gh run download "$RUN_ID" -n passwords-otp-unreleased-test-package -D assets
+          cd assets
+          sha256sum -c - <<'SUMS'
+          258d71543576fc08f7126abc807b3f73487a01e73ded6e9d87f3c0ff0bbdbb4c  BUILD.json
+          c1093541654061ee8e15ec4be67cd47ef7fded82c2c233728c8d60e74761c280  passwords_otp-1.3.1.tar.gz
+          adab019408661c583869cbcb414792a51b2c68ee9ff032eeb26fd7f626cc0fda  passwords_otp-1.3.1.tar.gz.sha256
+          0bb9c8bb2d3eca402c499699b60265423ffb3e6a01edbce1ce2536bedab29296  passwords_otp-1.3.1.zip
+          4adb97b31ac3417abb98eae6eb446b039c1294b897cba152a46dd9dbcae51d69  passwords_otp-1.3.1.zip.sha256
+          SUMS
+          test "$(jq -r .source_commit BUILD.json)" = "$REV"
+          test "$(jq -r .version BUILD.json)" = 1.3.1
+      - name: Publish only the verified release
+        run: |
+          set -euo pipefail
+          cat >notes.md <<'NOTES'
+          ## Passwords OTP Generator 1.3.1
+          
+          - Supports stable Passwords 2026.12.20–29 alongside 2026.11.20–29 on Nextcloud 35 with PHP 8.3–8.5. Integration tests covered both .20 builds.
+          - Locks the local vault after at most five minutes of inactivity. Shorter Passwords policies still apply. Automatic refreshes do not extend the local deadline. Remote session closure remains best effort.
+          - Follows Nextcloud's effective language and updates dependencies.
+          
+          **Upgrade OTP first while Passwords is still on 2026.11.20.** Close previous tabs, verify your backup, test unlock and copy, then upgrade Passwords. OTP 1.3.0 cannot be used with the December line.
+          
+          For an existing installation use the compiled passwords_otp-1.3.1.tar.gz and verify its SHA-256. The compiled ZIP is for the installer. GitHub source archives omit compiled assets. These packages are unsigned for Nextcloud. This is an independent companion app.
+          
+          [Installation](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.3.1/docs/INSTALLATION.md#manual-aio-upgrade) · [Validation](https://github.com/RamonP12/nextcloud-passwords-otp-extension/blob/v1.3.1/docs/VALIDATION_PASSWORDS_2026_12.md)
+          
+          ### SHA-256
+          ```
+          258d71543576fc08f7126abc807b3f73487a01e73ded6e9d87f3c0ff0bbdbb4c  BUILD.json
+          c1093541654061ee8e15ec4be67cd47ef7fded82c2c233728c8d60e74761c280  passwords_otp-1.3.1.tar.gz
+          adab019408661c583869cbcb414792a51b2c68ee9ff032eeb26fd7f626cc0fda  passwords_otp-1.3.1.tar.gz.sha256
+          0bb9c8bb2d3eca402c499699b60265423ffb3e6a01edbce1ce2536bedab29296  passwords_otp-1.3.1.zip
+          4adb97b31ac3417abb98eae6eb446b039c1294b897cba152a46dd9dbcae51d69  passwords_otp-1.3.1.zip.sha256
+          ```
+          NOTES
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$REV"
+          test "$(gh release view --json tagName --jq .tagName)" = v1.3.0
+          gh release create v1.3.1 --target "$REV" --latest --title 'Passwords OTP Generator 1.3.1' --notes-file notes.md assets/BUILD.json assets/passwords_otp-1.3.1.{zip,tar.gz}{,.sha256}
