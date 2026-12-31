@@ -129,6 +129,12 @@ the rebuilt v1.1.4 archives against the published SHA-256 values. Keep this
 reference check when refreshing the toolchain. For the example above, compare
 the output with the [v1.3.0 checksums](RELEASE_1.3.0.md#verification-scope).
 
+The [zlib downloader](../scripts/release-container/fetch-zlib.sh) tries the
+[official v1.4 release](https://github.com/madler/zlib/releases/tag/v1.4)
+and the zlib.net archive over HTTPS. Both must match the same pinned SHA-256.
+A rejected download is never extracted. If both fail, investigate the
+source and delivery path before any pin change.
+
 ## Compare a rebuild with a release
 
 The SHA-256 checksums attached to a GitHub release identify its exact ZIP and

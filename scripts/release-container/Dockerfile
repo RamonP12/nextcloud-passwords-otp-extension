@@ -10,10 +10,10 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 
 # Match the classic zlib compression format across hosts. Verify the upstream
 # source before compilation and avoid an unpinned apt upgrade.
+COPY fetch-zlib.sh /opt/otp-fetch-zlib.sh
 RUN set -eu; \
     cd /tmp; \
-    curl -fsSLo zlib.tar.gz https://zlib.net/fossils/zlib-1.4.tar.gz; \
-    echo '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584  zlib.tar.gz' | sha256sum -c -; \
+    sh /opt/otp-fetch-zlib.sh; \
     tar -xzf zlib.tar.gz; \
     cd zlib-1.4; \
     ./configure --prefix=/opt/otp-zlib --shared; \
